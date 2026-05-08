@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+pydantic-settings
+qdrant-client
+openai
+pymupdf4llm
+langchain-core
+langchain-text-splitters
+langchain-openai
+langchain-qdrant
+python-multipart
