@@ -62,7 +62,6 @@ def _mask_tables(md: str) -> tuple[str, list[str]]:
 
 
 def _body_length(content: str) -> int:
-    """Length of `content` excluding header lines — used to drop header-only chunks."""
     body = [ln for ln in content.splitlines() if not ln.lstrip().startswith('#')]
     return len(' '.join(body).strip())
 
