@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
-def _get_embeddings() -> OpenAIEmbeddings:
+def get_embeddings() -> OpenAIEmbeddings:
     return OpenAIEmbeddings(
         model=settings.OPENAI_EMBEDDING_MODEL,
         openai_api_key=settings.OPENAI_API_KEY,
@@ -24,21 +24,21 @@ def _get_embeddings() -> OpenAIEmbeddings:
 
 
 @lru_cache(maxsize=1)
-def _get_vector_store() -> QdrantVectorStore:
+def get_vector_store() -> QdrantVectorStore:
     return QdrantVectorStore(
         client=get_qdrant(),
         collection_name=settings.QDRANT_COLLECTION,
-        embedding=_get_embeddings(),
+        embedding=get_embeddings(),
     )
 
 
 @lru_cache(maxsize=1)
-def _get_openai_client() -> OpenAI:
+def get_openai_client() -> OpenAI:
     return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
 @lru_cache(maxsize=1)
-def _get_async_openai_client() -> AsyncOpenAI:
+def get_async_openai_client() -> AsyncOpenAI:
     return AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 SYSTEM_PROMPT = """Eres un asistente de soporte técnico de Grupo TI especializado en sistemas Oracle (GL, EPM, Integration, etc.).
@@ -72,6 +72,25 @@ def _format_context(docs_with_scores: list[tuple[Document, float]]) -> str:
     return "\n\n".join(blocks)
 
 
+def build_user_message(question: str, results: list[tuple[Document, float]]) -> str:
+    """Compone el mensaje de usuario con el contexto recuperado anexado."""
+    if results:
+        context = _format_context(results)
+        return f"CONTEXTO recuperado de los manuales:\n{context}\n\nPREGUNTA: {question}"
+    return f"CONTEXTO recuperado de los manuales: (vacío — no hubo coincidencias)\n\nPREGUNTA: {question}"
+
+
+def retrieve(
+    question: str, top_k: int = 3
+) -> tuple[list[tuple[Document, float]], str]:
+    """Embeddea la pregunta, busca en Qdrant y devuelve (results, user_message)."""
+    query_vector = get_embeddings().embed_query(question)
+    results = get_vector_store().similarity_search_with_score_by_vector(
+        embedding=query_vector, k=top_k
+    )
+    return results, build_user_message(question, results)
+
+
 def answer_question(question: str, top_k: int = 3) -> tuple[str, list[tuple[Document, float]]]:
     """
     Recupera los top-K chunks más cercanos a la pregunta y los usa como
@@ -83,23 +102,19 @@ def answer_question(question: str, top_k: int = 3) -> tuple[str, list[tuple[Docu
     t_total = time.perf_counter()
 
     t0 = time.perf_counter()
-    query_vector = _get_embeddings().embed_query(question)
+    query_vector = get_embeddings().embed_query(question)
     t_embed = time.perf_counter() - t0
 
     t0 = time.perf_counter()
-    results = _get_vector_store().similarity_search_with_score_by_vector(
+    results = get_vector_store().similarity_search_with_score_by_vector(
         embedding=query_vector, k=top_k
     )
     t_search = time.perf_counter() - t0
 
-    if results:
-        context = _format_context(results)
-        user_message = f"CONTEXTO recuperado de los manuales:\n{context}\n\nPREGUNTA: {question}"
-    else:
-        user_message = f"CONTEXTO recuperado de los manuales: (vacío — no hubo coincidencias)\n\nPREGUNTA: {question}"
+    user_message = build_user_message(question, results)
 
     t0 = time.perf_counter()
-    completion = _get_openai_client().chat.completions.create(
+    completion = get_openai_client().chat.completions.create(
         model=settings.OPENAI_CHAT_MODEL,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -143,28 +158,24 @@ async def astream_answer(question: str, top_k: int = 3) -> AsyncIterator[str]:
     t_total = time.perf_counter()
 
     t0 = time.perf_counter()
-    query_vector = await asyncio.to_thread(_get_embeddings().embed_query, question)
+    query_vector = await asyncio.to_thread(get_embeddings().embed_query, question)
     t_embed = time.perf_counter() - t0
 
     t0 = time.perf_counter()
     results = await asyncio.to_thread(
-        _get_vector_store().similarity_search_with_score_by_vector,
+        get_vector_store().similarity_search_with_score_by_vector,
         query_vector,
         top_k,
     )
     t_search = time.perf_counter() - t0
 
-    if results:
-        context = _format_context(results)
-        user_message = f"CONTEXTO recuperado de los manuales:\n{context}\n\nPREGUNTA: {question}"
-    else:
-        user_message = f"CONTEXTO recuperado de los manuales: (vacío — no hubo coincidencias)\n\nPREGUNTA: {question}"
+    user_message = build_user_message(question, results)
 
     t0 = time.perf_counter()
     t_first_token: float | None = None
     completion_tokens = 0
 
-    stream = await _get_async_openai_client().chat.completions.create(
+    stream = await get_async_openai_client().chat.completions.create(
         model=settings.OPENAI_CHAT_MODEL,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -206,10 +217,10 @@ def warmup() -> None:
     """Calienta clientes y conexiones para evitar el cold start de la primera petición."""
     t0 = time.perf_counter()
     try:
-        _get_embeddings().embed_query("warmup")
+        get_embeddings().embed_query("warmup")
         get_qdrant().get_collections()
-        _get_openai_client()
-        _get_async_openai_client()
+        get_openai_client()
+        get_async_openai_client()
         logger.info("retriever warmup OK in %.3fs", time.perf_counter() - t0)
     except Exception:
         logger.exception("retriever warmup failed (continuando)")
