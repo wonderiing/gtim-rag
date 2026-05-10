@@ -1,14 +1,19 @@
 import logging
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
+from app.api.deps import require_api_key
 from app.schemas.query import AnswerResponse, QueryRequest, QueryResponse, RetrievedChunk
 from app.services.retriever import answer_question, astream_answer
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/query", tags=["Query"])
+router = APIRouter(
+    prefix="/query",
+    tags=["Query"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 @router.post("", response_model=QueryResponse)

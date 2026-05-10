@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
 
+    API_KEYS: dict[str, str]
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

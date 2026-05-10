@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import secrets; print\\('n8n:', secrets.token_urlsafe\\(48\\)\\); print\\('admin:', secrets.token_urlsafe\\(48\\)\\)\")"
+    ]
+  }
+}
