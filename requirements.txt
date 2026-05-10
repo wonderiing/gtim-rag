@@ -1,7 +1,8 @@
 fastapi
 uvicorn[standard]
 sqlalchemy
-asyncpg
+greenlet
+psycopg[binary,pool]
 pydantic-settings
 qdrant-client
 openai
