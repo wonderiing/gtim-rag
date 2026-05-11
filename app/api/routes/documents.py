@@ -1,13 +1,18 @@
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
 
+from app.api.deps import require_api_key
 from app.chunking.factory import SUPPORTED_EXTENSIONS
 from app.schemas.documents import DocType, IngestResponse
 from app.services.indexer import index_document
 
-router = APIRouter(prefix="/documents", tags=["Documents"])
+router = APIRouter(
+    prefix="/documents",
+    tags=["Documents"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 @router.post("/ingest", response_model=IngestResponse, status_code=status.HTTP_201_CREATED)
