@@ -7,6 +7,12 @@ from app.schemas.health import HealthResponse, ServiceStatus
 
 router = APIRouter(tags=["Health"])
 
+
+@router.get("/ping")
+async def ping() -> dict[str, str]:
+    return {"status": "ok", "message": "pong"}
+
+
 # Health check basico
 @router.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
