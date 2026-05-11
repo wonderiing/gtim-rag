@@ -7,7 +7,7 @@ from app.schemas.health import HealthResponse, ServiceStatus
 
 router = APIRouter(tags=["Health"])
 
-
+# Health check basico
 @router.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     postgres_status = "ok"
@@ -28,3 +28,4 @@ async def health() -> HealthResponse:
     overall = "ok" if services.postgres == "ok" and services.qdrant == "ok" else "degraded"
 
     return HealthResponse(status=overall, services=services)
+ 
