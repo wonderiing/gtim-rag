@@ -10,7 +10,7 @@ router = APIRouter(tags=["Health"])
 
 @router.get("/ping")
 async def ping() -> dict[str, str]:
-    return {"status": "ok", "message": "pong"}
+    return {"status": "ok", "message": "ping pong"}
 
 
 # Health check basico
