@@ -23,6 +23,8 @@ services:
     ports:
       - "${QDRANT_PORT_REST:-6333}:6333"
       - "${QDRANT_PORT_GRPC:-6334}:6334"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
     volumes:
       - qdrant_data:/qdrant/storage
 
@@ -40,7 +42,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-soporte_grupoti}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION}
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
 
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
