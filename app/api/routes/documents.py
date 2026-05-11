@@ -8,6 +8,7 @@ from app.chunking.factory import SUPPORTED_EXTENSIONS
 from app.schemas.documents import DocType, IngestResponse
 from app.services.indexer import index_document
 
+# Requieere de api key
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],

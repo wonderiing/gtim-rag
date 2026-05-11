@@ -1,6 +1,7 @@
 services:
   app:
     image: ghcr.io/wonderiing/gtim-rag:${APP_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL}
