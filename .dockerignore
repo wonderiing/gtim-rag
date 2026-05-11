@@ -1,0 +1,40 @@
+# VCS
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local env
+.env
+.env.local
+.env.*.local
+
+# Editors / IDE
+.vscode/
+.idea/
+.claude/
+
+# Docker / compose (no se necesitan dentro de la imagen)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Otros
+docs/
+tests/
+n8n/
+README.md
+*.log
