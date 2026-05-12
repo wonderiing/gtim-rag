@@ -9,6 +9,8 @@ from app.schemas.ticket import (
     AutoCloseRequest,
     AutoCloseResponse,
     CloseTicketRequest,
+    IntentCheckRequest,
+    IntentCheckResponse,
     TicketResponse,
 )
 from app.services import tickets as tickets_service
@@ -20,6 +22,22 @@ router = APIRouter(
     tags=["Tickets"],
     dependencies=[Depends(require_api_key)],
 )
+
+
+@router.post("/check-resolution", response_model=IntentCheckResponse)
+async def check_resolution(payload: IntentCheckRequest) -> IntentCheckResponse:
+    """Clasifica si un mensaje del usuario indica intención de cerrar el ticket.
+    Endpoint stateless: no toca BD, solo evalúa el texto."""
+    try:
+        resolved, reason = await tickets_service.classify_resolution_intent(
+            payload.message
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error clasificando intención: {e}",
+        ) from e
+    return IntentCheckResponse(resolved=resolved, reason=reason)
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
