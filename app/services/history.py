@@ -1,26 +1,41 @@
+import uuid
 from collections.abc import Sequence
+from datetime import datetime, timezone
 
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ChatMessage, Ticket
 
 
-async def ensure_ticket(
+async def get_or_create_open_ticket(
     db: AsyncSession,
-    ticket_id: str,
-    customer_id: str | None = None,
+    customer_id: str,
     channel: str | None = None,
-) -> None:
-    """Crea el ticket si no existe."""
+) -> str:
+    """Devuelve el id del ticket abierto para el cliente; si no hay, crea uno nuevo con UUID."""
     query = (
-        insert(Ticket)
-        .values(id=ticket_id, customer_id=customer_id, channel=channel)
-        .on_conflict_do_nothing(index_elements=[Ticket.id])
+        select(Ticket.id)
+        .where(Ticket.customer_id == customer_id)
+        .where(Ticket.status == "open")
+        .order_by(Ticket.created_at.desc())
+        .limit(1)
     )
-    await db.execute(query)
+    existing = (await db.execute(query)).scalar_one_or_none()
+    if existing is not None:
+        return existing
+
+    new_id = str(uuid.uuid4())
+    db.add(
+        Ticket(
+            id=new_id,
+            customer_id=customer_id,
+            channel=channel,
+            last_user_activity_at=datetime.now(timezone.utc),
+        )
+    )
     await db.commit()
+    return new_id
 
 
 async def load_messages(
@@ -45,11 +60,17 @@ async def append_messages(
     ticket_id: str,
     messages: Sequence[tuple[str, str]],
 ) -> None:
-    """Persiste pares (role, content) asociados al ticket."""
+    """Persiste pares (role, content) asociados al ticket. Bumpea last_user_activity_at si hay mensaje de usuario."""
     if not messages:
         return
     db.add_all(
         ChatMessage(ticket_id=ticket_id, role=role, content=content)
         for role, content in messages
     )
+    if any(role == "user" for role, _ in messages):
+        await db.execute(
+            update(Ticket)
+            .where(Ticket.id == ticket_id)
+            .values(last_user_activity_at=func.now())
+        )
     await db.commit()

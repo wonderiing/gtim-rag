@@ -32,29 +32,28 @@ def _build_messages(
 
 async def _prepare_turn(
     db: AsyncSession,
-    ticket_id: str,
+    customer_id: str,
     question: str,
-    customer_id: str | None,
     channel: str | None,
     top_k: int,
-) -> tuple[list[tuple[Document, float]], list[dict[str, str]]]:
-    await history.ensure_ticket(db, ticket_id, customer_id, channel)
+) -> tuple[str, list[tuple[Document, float]], list[dict[str, str]]]:
+    ticket_id = await history.get_or_create_open_ticket(db, customer_id, channel)
     results, user_message = await asyncio.to_thread(retrieve, question, top_k)
     past = await history.load_messages(db, ticket_id, limit=HISTORY_LIMIT)
     messages = _build_messages(past, user_message)
-    return results, messages
+    return ticket_id, results, messages
 
 
 async def chat(
     db: AsyncSession,
-    ticket_id: str,
+    customer_id: str,
     question: str,
-    customer_id: str | None = None,
     channel: str | None = None,
     top_k: int = 3,
-) -> tuple[str, list[tuple[Document, float]]]:
-    results, messages = await _prepare_turn(
-        db, ticket_id, question, customer_id, channel, top_k
+) -> tuple[str, str, list[tuple[Document, float]]]:
+    """Devuelve (ticket_id, answer, results). El ticket_id es el abierto del cliente o uno nuevo."""
+    ticket_id, results, messages = await _prepare_turn(
+        db, customer_id, question, channel, top_k
     )
 
     completion = await get_async_openai_client().chat.completions.create(
@@ -71,20 +70,19 @@ async def chat(
     logger.info(
         "chat ticket=%s history=%d hits=%d", ticket_id, len(messages) - 2, len(results)
     )
-    return answer, results
+    return ticket_id, answer, results
 
 
 async def chat_stream(
     db: AsyncSession,
-    ticket_id: str,
+    customer_id: str,
     question: str,
-    customer_id: str | None = None,
     channel: str | None = None,
     top_k: int = 3,
 ) -> AsyncIterator[str]:
     """Streaming de la respuesta. Persiste el turno completo al cierre del stream."""
-    _results, messages = await _prepare_turn(
-        db, ticket_id, question, customer_id, channel, top_k
+    ticket_id, _results, messages = await _prepare_turn(
+        db, customer_id, question, channel, top_k
     )
 
     stream = await get_async_openai_client().chat.completions.create(

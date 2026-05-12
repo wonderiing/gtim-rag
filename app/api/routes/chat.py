@@ -25,11 +25,10 @@ async def chat(
     db: AsyncSession = Depends(get_db),
 ) -> ChatResponse:
     try:
-        answer, results = await chat_service.chat(
+        ticket_id, answer, results = await chat_service.chat(
             db=db,
-            ticket_id=payload.ticket_id,
-            question=payload.question,
             customer_id=payload.customer_id,
+            question=payload.question,
             channel=payload.channel,
             top_k=payload.top_k,
         )
@@ -44,7 +43,7 @@ async def chat(
         for doc, score in results
     ]
     return ChatResponse(
-        ticket_id=payload.ticket_id,
+        ticket_id=ticket_id,
         question=payload.question,
         answer=answer,
         chunks=chunks,
@@ -60,9 +59,8 @@ async def chat_stream(
         try:
             async for delta in chat_service.chat_stream(
                 db=db,
-                ticket_id=payload.ticket_id,
-                question=payload.question,
                 customer_id=payload.customer_id,
+                question=payload.question,
                 channel=payload.channel,
                 top_k=payload.top_k,
             ):
