@@ -4,7 +4,7 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, Text, fu
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.infra.database import Base
+from app.core.database import Base
 
 
 class ChatMessage(Base):

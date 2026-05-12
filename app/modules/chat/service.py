@@ -5,15 +5,11 @@ from collections.abc import AsyncIterator
 from langchain_core.documents import Document
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
-from app.models import ChatMessage
-from app.services import history
-from app.services.retriever import (
-    SYSTEM_PROMPT,
-    build_user_message,
-    get_async_openai_client,
-    retrieve,
-)
+from app.core.config import settings
+from app.infra.openai_client import get_async_openai_client
+from app.modules.chat import history
+from app.modules.chat.model import ChatMessage
+from app.modules.rag.retriever import SYSTEM_PROMPT, build_user_message, retrieve
 
 logger = logging.getLogger(__name__)
 

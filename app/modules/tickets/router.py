@@ -3,9 +3,10 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_api_key
-from app.infra.database import get_db
-from app.schemas.ticket import (
+from app.core.auth import require_api_key
+from app.core.database import get_db
+from app.modules.tickets import service as tickets_service
+from app.modules.tickets.schemas import (
     AutoCloseRequest,
     AutoCloseResponse,
     CloseTicketRequest,
@@ -13,7 +14,6 @@ from app.schemas.ticket import (
     IntentCheckResponse,
     TicketResponse,
 )
-from app.services import tickets as tickets_service
 
 logger = logging.getLogger(__name__)
 

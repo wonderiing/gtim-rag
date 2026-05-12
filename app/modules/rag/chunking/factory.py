@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from app.chunking.base import BaseChunker
-from app.chunking.csv_chunker import CsvChunker
-from app.chunking.pdf_chunker import PdfChunker
+from app.modules.rag.chunking.base import BaseChunker
+from app.modules.rag.chunking.csv_chunker import CsvChunker
+from app.modules.rag.chunking.pdf_chunker import PdfChunker
 
 SUPPORTED_EXTENSIONS = {".pdf", ".csv"}
 

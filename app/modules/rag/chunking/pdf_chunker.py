@@ -3,7 +3,7 @@ import re
 from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
-from app.chunking.base import BaseChunker
+from app.modules.rag.chunking.base import BaseChunker
 
 _CHUNK_SETTINGS: dict[str, dict] = {
     "oracle_support": {"chunk_size": 1500, "chunk_overlap": 150},

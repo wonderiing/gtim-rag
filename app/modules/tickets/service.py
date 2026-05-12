@@ -5,9 +5,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
-from app.models import ChatMessage, Ticket
-from app.services.retriever import get_async_openai_client
+from app.core.config import settings
+from app.infra.openai_client import get_async_openai_client
+from app.modules.chat.model import ChatMessage
+from app.modules.tickets.model import Ticket
 
 logger = logging.getLogger(__name__)
 

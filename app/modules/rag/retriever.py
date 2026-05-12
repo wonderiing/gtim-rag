@@ -7,9 +7,9 @@ from functools import lru_cache
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
-from openai import AsyncOpenAI, OpenAI
 
-from app.config import settings
+from app.core.config import settings
+from app.infra.openai_client import get_async_openai_client, get_openai_client
 from app.infra.qdrant import get_qdrant
 
 logger = logging.getLogger(__name__)
@@ -32,15 +32,6 @@ def get_vector_store() -> QdrantVectorStore:
     )
 
 
-@lru_cache(maxsize=1)
-def get_openai_client() -> OpenAI:
-    return OpenAI(api_key=settings.OPENAI_API_KEY)
-
-
-@lru_cache(maxsize=1)
-def get_async_openai_client() -> AsyncOpenAI:
-    return AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-
 SYSTEM_PROMPT = """Eres un asistente de soporte técnico de Grupo TI especializado en sistemas Oracle (GL, EPM, Integration, etc.).
 
 Reglas de respuesta, en orden de prioridad:
@@ -49,7 +40,7 @@ Reglas de respuesta, en orden de prioridad:
 
 2. Si la respuesta se encuentra en el contexto, pero crees que es ambigua entonces utilizala y complementala con tu conocimiento general.
 
-3. Si el CONTEXTO no incluye la respuesta con tu conocimiento general como cualquier asistente. 
+3. Si el CONTEXTO no incluye la respuesta con tu conocimiento general como cualquier asistente.
 
 4. Si la pregunta es ambigua, pide la aclaración mínima necesaria antes de responder.
 

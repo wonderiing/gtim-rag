@@ -2,7 +2,7 @@ import csv
 
 from langchain_core.documents import Document
 
-from app.chunking.base import BaseChunker
+from app.modules.rag.chunking.base import BaseChunker
 
 
 class CsvChunker(BaseChunker):
