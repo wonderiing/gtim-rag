@@ -56,6 +56,21 @@ async def _extract_error_solution(history: list[ChatMessage]) -> tuple[str, str]
     return error, solucion
 
 
+async def find_open_ticket_by_customer(
+    db: AsyncSession, customer_id: str
+) -> Ticket | None:
+    """Devuelve el ticket abierto más reciente para un cliente, o None si no hay."""
+    query = (
+        select(Ticket)
+        .where(Ticket.customer_id == customer_id)
+        .where(Ticket.status == STATUS_OPEN)
+        .order_by(Ticket.created_at.desc())
+        .limit(1)
+    )
+    result = await db.execute(query)
+    return result.scalar_one_or_none()
+
+
 async def _load_history(db: AsyncSession, ticket_id: str) -> list[ChatMessage]:
     query = (
         select(ChatMessage)
