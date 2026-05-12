@@ -28,6 +28,30 @@ Reglas:
 - Responde EXCLUSIVAMENTE con el JSON, sin texto adicional."""
 
 
+RESOLUTION_INTENT_SYSTEM = """Eres un clasificador de intención para tickets de soporte técnico.
+
+Dado un único mensaje del usuario, decide si el usuario está CONFIRMANDO que su problema fue resuelto (intención de cierre) o si todavía está conversando.
+
+Devuelve EXCLUSIVAMENTE un JSON con esta forma:
+{
+  "resolved": true | false,
+  "reason": "explicación muy breve de por qué clasificas así"
+}
+
+Clasifica como resolved=true cuando el usuario:
+- Confirma explícitamente: "ya quedó", "se resolvió", "ya funciona", "perfecto", "listo", "solucionado".
+- Agradece de cierre: "gracias, ya está", "perfecto gracias".
+- Da una frase mixta con confirmación clara: "Genial quedó resuelto con el modo incognito".
+
+Clasifica como resolved=false cuando el usuario:
+- Niega resolución: "no funciona", "sigue igual", "no se resolvió".
+- Hace una pregunta nueva o pide más ayuda.
+- Solo agradece sin indicar cierre: "gracias por la ayuda" (a mitad de conversación).
+- Es ambiguo o expresa frustración sin confirmar nada.
+
+Sé estricto: ante la duda, resolved=false."""
+
+
 async def _extract_error_solution(history: list[ChatMessage]) -> tuple[str, str]:
     if not history:
         return "", ""
@@ -54,6 +78,35 @@ async def _extract_error_solution(history: list[ChatMessage]) -> tuple[str, str]
     error = str(data.get("error") or "").strip()
     solucion = str(data.get("solucion") or "").strip()
     return error, solucion
+
+
+async def classify_resolution_intent(message: str) -> tuple[bool, str]:
+    """Clasifica si un mensaje del usuario indica intención de cerrar el ticket.
+
+    Devuelve (resolved, reason). Ante error o parseo fallido, asume resolved=False
+    para no cerrar tickets por accidente.
+    """
+    completion = await get_async_openai_client().chat.completions.create(
+        model=settings.OPENAI_CHAT_MODEL,
+        messages=[
+            {"role": "system", "content": RESOLUTION_INTENT_SYSTEM},
+            {"role": "user", "content": message},
+        ],
+        temperature=0.0,
+        max_tokens=120,
+        response_format={"type": "json_object"},
+    )
+
+    raw = completion.choices[0].message.content or "{}"
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        logger.warning("Clasificación de intención no devolvió JSON parseable: %r", raw)
+        return False, "parse_error"
+
+    resolved = bool(data.get("resolved", False))
+    reason = str(data.get("reason") or "").strip()
+    return resolved, reason
 
 
 async def find_open_ticket_by_customer(

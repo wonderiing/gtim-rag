@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(python -c \"import secrets; print\\('n8n:', secrets.token_urlsafe\\(48\\)\\); print\\('admin:', secrets.token_urlsafe\\(48\\)\\)\")",
-      "Bash(.venv/Scripts/python.exe -c \"from app.api.routes import tickets, chat; from app.services import tickets as ts, chat as cs, history as hs; from app.schemas.chat import ChatRequest, ChatResponse; print\\('imports OK'\\)\")"
+      "Bash(.venv/Scripts/python.exe -c \"from app.api.routes import tickets, chat; from app.services import tickets as ts, chat as cs, history as hs; from app.schemas.chat import ChatRequest, ChatResponse; print\\('imports OK'\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"from app.api.routes import tickets; from app.services import tickets as ts; from app.schemas.ticket import IntentCheckRequest, IntentCheckResponse; print\\('imports OK'\\)\")"
     ]
   }
 }
