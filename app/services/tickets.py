@@ -22,7 +22,7 @@ EXTRACTION_SYSTEM = """Eres un analista de soporte técnico. A partir del histor
 }
 
 Reglas:
-- Sé conciso especifico.
+- Sé especifico en la solucion que diste, expresatee lo mejor que puedas ya que sera informacion para alimentar la base de conocimiento.
 - Si no hay evidencia suficiente para alguno de los campos, devuélvelo como cadena vacía "".
 - No inventes detalles que no aparezcan en la conversación.
 - Responde EXCLUSIVAMENTE con el JSON, sin texto adicional."""
