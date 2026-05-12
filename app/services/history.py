@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +16,12 @@ async def ensure_ticket(
     """Crea el ticket si no existe."""
     query = (
         insert(Ticket)
-        .values(id=ticket_id, customer_id=customer_id, channel=channel)
+        .values(
+            id=ticket_id,
+            customer_id=customer_id,
+            channel=channel,
+            last_user_activity_at=func.now(),
+        )
         .on_conflict_do_nothing(index_elements=[Ticket.id])
     )
     await db.execute(query)
@@ -45,11 +50,17 @@ async def append_messages(
     ticket_id: str,
     messages: Sequence[tuple[str, str]],
 ) -> None:
-    """Persiste pares (role, content) asociados al ticket."""
+    """Persiste pares (role, content) asociados al ticket. Bumpea last_user_activity_at si hay mensaje de usuario."""
     if not messages:
         return
     db.add_all(
         ChatMessage(ticket_id=ticket_id, role=role, content=content)
         for role, content in messages
     )
+    if any(role == "user" for role, _ in messages):
+        await db.execute(
+            update(Ticket)
+            .where(Ticket.id == ticket_id)
+            .values(last_user_activity_at=func.now())
+        )
     await db.commit()
