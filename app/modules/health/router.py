@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 from sqlalchemy import text
 
-from app.infra.database import AsyncSessionLocal
+from app.core.database import AsyncSessionLocal
 from app.infra.qdrant import get_qdrant
-from app.schemas.health import HealthResponse, ServiceStatus
+from app.modules.health.schemas import HealthResponse, ServiceStatus
 
 router = APIRouter(tags=["Health"])
 
@@ -13,7 +13,6 @@ async def ping() -> dict[str, str]:
     return {"status": "ok", "message": "ping pong"}
 
 
-# Health check basico
 @router.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     postgres_status = "ok"
@@ -34,4 +33,3 @@ async def health() -> HealthResponse:
     overall = "ok" if services.postgres == "ok" and services.qdrant == "ok" else "degraded"
 
     return HealthResponse(status=overall, services=services)
- 

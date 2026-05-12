@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import ChatMessage, Ticket
+from app.modules.chat.model import ChatMessage
+from app.modules.tickets.model import Ticket
 
 
 async def get_or_create_open_ticket(

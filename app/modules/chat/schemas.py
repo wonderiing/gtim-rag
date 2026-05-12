@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.query import RetrievedChunk
+from app.modules.rag.schemas import RetrievedChunk
 
 
 class ChatRequest(BaseModel):

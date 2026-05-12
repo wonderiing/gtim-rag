@@ -2,9 +2,9 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client.models import Distance, VectorParams
 
-from app.chunking import get_chunker
-from app.config import settings
+from app.core.config import settings
 from app.infra.qdrant import get_qdrant
+from app.modules.rag.chunking import get_chunker
 
 _VECTOR_SIZE = 1536  # text-embedding-3-small output dimensions
 

@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_api_key
-from app.infra.database import get_db
-from app.schemas.chat import ChatRequest, ChatResponse
-from app.schemas.query import RetrievedChunk
-from app.services import chat as chat_service
+from app.core.auth import require_api_key
+from app.core.database import get_db
+from app.modules.chat import service as chat_service
+from app.modules.chat.schemas import ChatRequest, ChatResponse
+from app.modules.rag.schemas import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
