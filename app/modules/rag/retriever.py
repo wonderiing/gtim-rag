@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from functools import lru_cache
@@ -11,6 +12,7 @@ from langchain_qdrant import QdrantVectorStore
 from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client, get_openai_client
 from app.infra.qdrant import get_qdrant
+from app.modules.rag.prompts import SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -32,33 +34,30 @@ def get_vector_store() -> QdrantVectorStore:
     )
 
 
-SYSTEM_PROMPT = """Eres un asistente de soporte técnico de Grupo TI especializado en sistemas Oracle (GL, EPM, Integration, etc.).
-
-Reglas de respuesta, en orden de prioridad:
-
-1. Si el CONTEXTO proporcionado contiene la información necesaria para responder, básate exclusivamente en él y cita al final el manual y módulo correspondientes en el formato: "Fuente: <manual> — módulo <módulo>". Si varios fragmentos aplican, cítalos todos.
-
-2. Si la respuesta se encuentra en el contexto, pero crees que es ambigua entonces utilizala y complementala con tu conocimiento general.
-
-3. Si el CONTEXTO no incluye la respuesta con tu conocimiento general como cualquier asistente.
-
-4. Si la pregunta es ambigua, pide la aclaración mínima necesaria antes de responder.
+_DOC_TAG_RE = re.compile(r"<(/?)doc\b", re.IGNORECASE)
 
 
-Estilo:
-- Responde en español, como asistente humano.
-- Estructura con pasos numerados o viñetas cuando describas un procedimiento.
-- No inventes nombres de pantallas, rutas de menú, comandos ni citas a manuales que no aparezcan en el contexto.
-- Sé conciso: no repitas la pregunta ni añadas relleno."""
+def _neutralize_doc_tags(text: str) -> str:
+    """Sustituye `<doc` y `</doc` por variantes visualmente similares (U+2039).
+
+    Evita que contenido inyectado en un manual cierre el contenedor `<doc>`
+    de referencia y haga pasar texto adversarial como instrucción del sistema.
+    """
+    return _DOC_TAG_RE.sub(r"‹\1doc", text)
+
+
+def _safe_attr(value: str) -> str:
+    return value.replace('"', "'").replace("<", "‹").replace(">", "›")
 
 
 def _format_context(docs_with_scores: list[tuple[Document, float]]) -> str:
     blocks = []
     for i, (doc, _score) in enumerate(docs_with_scores, start=1):
-        manual = doc.metadata.get("source_manual", "desconocido")
-        module = doc.metadata.get("module", "General")
+        manual = _safe_attr(str(doc.metadata.get("source_manual", "desconocido")))
+        module = _safe_attr(str(doc.metadata.get("module", "General")))
+        content = _neutralize_doc_tags(doc.page_content)
         blocks.append(
-            f"[Fragmento {i} | manual: {manual} | módulo: {module}]\n{doc.page_content}"
+            f'<doc id="{i}" manual="{manual}" module="{module}">\n{content}\n</doc>'
         )
     return "\n\n".join(blocks)
 

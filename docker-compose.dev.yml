@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:15
@@ -27,42 +26,6 @@ services:
       QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
     volumes:
       - qdrant_data:/qdrant/storage
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-      qdrant:
-        condition: service_started
-    user: root
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      QDRANT_URL: http://qdrant:6333
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION}
-      QDRANT_API_KEY: ${QDRANT_API_KEY}
-
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
-      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
-
-      API_KEYS: ${API_KEYS}
-
-      PORT: "8000"
-      WEB_CONCURRENCY: "1"
-      WATCHFILES_FORCE_POLLING: "true"
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./app:/app/app
-      - ./scripts:/app/scripts
-    command:
-      - sh
-      - -c
-      - exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app
 
 volumes:
   postgres_data:
