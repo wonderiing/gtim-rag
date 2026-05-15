@@ -9,7 +9,8 @@ from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client
 from app.modules.chat import history
 from app.modules.chat.model import ChatMessage
-from app.modules.rag.retriever import SYSTEM_PROMPT, build_user_message, retrieve
+from app.modules.rag.prompts import SYSTEM_PROMPT
+from app.modules.rag.retriever import build_user_message, retrieve
 
 logger = logging.getLogger(__name__)
 

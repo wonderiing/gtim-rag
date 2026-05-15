@@ -45,7 +45,9 @@ class AutoCloseResponse(BaseModel):
 
 
 class IntentCheckRequest(BaseModel):
-    message: str = Field(..., min_length=1, description="Mensaje del usuario a clasificar")
+    message: str = Field(
+        ..., min_length=1, max_length=1000, description="Mensaje del usuario a clasificar"
+    )
 
 
 class IntentCheckResponse(BaseModel):

@@ -10,7 +10,9 @@ class RetrievedChunk(BaseModel):
 
 
 class QueryRequest(BaseModel):
-    question: str = Field(..., min_length=1, description="Pregunta del usuario")
+    question: str = Field(
+        ..., min_length=1, max_length=4000, description="Pregunta del usuario"
+    )
     top_k: int = Field(3, ge=1, le=20, description="Número de chunks a recuperar")
 
 
