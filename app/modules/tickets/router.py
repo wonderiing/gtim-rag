@@ -88,6 +88,22 @@ async def classify_intent(payload: IntentClassifyRequest) -> IntentClassifyRespo
     )
 
 
+@router.get("/by-customer/{customer_id}/active", response_model=TicketResponse | None)
+async def get_active_ticket_by_customer(
+    customer_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> TicketResponse | None:
+    """Devuelve el ticket vigente (open o escalated) del cliente, o `null` si no hay.
+
+    Pensado para que n8n decida el flujo antes de responder: si el ticket está
+    elevado, no llama a /chat — ofrece botones para continuar el caso o iniciar
+    uno nuevo. Devuelve 200 con cuerpo `null` para evitar manejar 404 en n8n."""
+    ticket = await tickets_service.find_active_ticket_by_customer(db, customer_id)
+    if ticket is None:
+        return None
+    return TicketResponse.model_validate(ticket)
+
+
 @router.get("/{ticket_id}", response_model=TicketResponse)
 async def get_ticket(
     ticket_id: str,
@@ -132,16 +148,16 @@ async def close_open_ticket_for_customer(
     payload: CloseTicketRequest,
     db: AsyncSession = Depends(get_db),
 ) -> TicketResponse:
-    open_ticket = await tickets_service.find_open_ticket_by_customer(db, customer_id)
-    if open_ticket is None:
+    active_ticket = await tickets_service.find_active_ticket_by_customer(db, customer_id)
+    if active_ticket is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No hay ticket abierto para este cliente",
+            detail="No hay ticket vigente para este cliente",
         )
 
     try:
         closed = await tickets_service.close_ticket(
-            db, open_ticket.id, reason=payload.reason.value
+            db, active_ticket.id, reason=payload.reason.value
         )
     except Exception as e:
         raise HTTPException(
