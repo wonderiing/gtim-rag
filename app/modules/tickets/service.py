@@ -17,14 +17,18 @@ STATUS_CLOSED = "closed"
 STATUS_ACTIVE = (STATUS_OPEN, STATUS_ESCALATED)
 
 
-async def find_open_ticket_by_customer(
+async def find_active_ticket_by_customer(
     db: AsyncSession, customer_id: str
 ) -> Ticket | None:
-    """Devuelve el ticket abierto más reciente para un cliente, o None si no hay."""
+    """Devuelve el ticket vigente más reciente para un cliente, o None si no hay.
+
+    'Vigente' = no cerrado. Incluye tanto `open` como `escalated`, porque
+    desde el punto de vista del cliente ambos son "su ticket actual": el bot
+    short-circuitea uno elevado, pero sigue siendo el mismo hilo."""
     query = (
         select(Ticket)
         .where(Ticket.customer_id == customer_id)
-        .where(Ticket.status == STATUS_OPEN)
+        .where(Ticket.status.in_(STATUS_ACTIVE))
         .order_by(Ticket.created_at.desc())
         .limit(1)
     )

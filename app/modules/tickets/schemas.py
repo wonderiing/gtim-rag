@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CloseReason(str, Enum):
     USER_CONFIRMED = "user_confirmed"
+    USER_REQUESTED_NEW = "user_requested_new"
     TIMEOUT = "timeout"
     AGENT = "agent"
     MANUAL = "manual"
