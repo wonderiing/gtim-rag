@@ -1,0 +1,1354 @@
+{
+  "name": "RAG-GTIM",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-interactive-1",
+              "leftValue": "={{ $json.messages && $json.messages[0] && $json.messages[0].type === 'interactive' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1632,
+        4192
+      ],
+      "id": "03babed6-9199-4351-b228-e81fda1eaf29",
+      "name": "¿Es interactive?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-new-ticket",
+                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "rightValue": "new_ticket",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "new_ticket"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-continue-escalation",
+                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "rightValue": "continue_escalation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "continue_escalation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-feedback-resolved",
+                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "rightValue": "feedback_resolved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feedback_resolved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-feedback-continue",
+                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "rightValue": "feedback_continue",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feedback_continue"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-feedback-escalate",
+                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "rightValue": "feedback_escalate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feedback_escalate"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1472,
+        3952
+      ],
+      "id": "b4f4f90b-f75b-4197-9d82-b0c50aa76457",
+      "name": "Switch botón"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/close",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reason",
+              "value": "user_requested_new"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1280,
+        3824
+      ],
+      "id": "7386fa21-e839-45a0-a20f-d3ac3074ac6a",
+      "name": "Close ticket (button)",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Listo, cerramos tu caso anterior. ¿En qué te puedo ayudar?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1040,
+        3568
+      ],
+      "id": "1233399b-8697-401a-9a50-c737a6748185",
+      "name": "Send new-ticket confirmation",
+      "webhookId": "a1b2c3d4-6666-4789-0123-456789abcd06",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Tuvimos un problema al cerrar tu caso anterior. Inténtalo de nuevo en unos momentos.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1040,
+        3824
+      ],
+      "id": "fbaac45e-d74b-44a6-b576-1525e9a3e52a",
+      "name": "Send new-ticket error fallback",
+      "webhookId": "a1b2c3d4-7777-4789-0123-456789abcd07",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Perfecto, seguimos atendiendo tu caso actual. Si tienes algo nuevo que reportar, escríbelo y quedará registrado en tu ticket.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1280,
+        4064
+      ],
+      "id": "04324871-24c4-4ca8-9707-9bbdc01fb7b0",
+      "name": "Send continue-escalation confirmation",
+      "webhookId": "a1b2c3d4-8888-4789-0123-456789abcd08",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Claro, cuéntame los detalles. Escribe qué está pasando y te ayudo.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1280,
+        4192
+      ],
+      "id": "feed1aaa-1111-4789-0123-000000000030",
+      "name": "Send feedback-continue message",
+      "webhookId": "a1b2c3d4-9999-4789-0123-456789abcd09",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/escalate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reason",
+              "value": "user_requested"
+            },
+            {
+              "name": "channel",
+              "value": "whatsapp"
+            },
+            {
+              "name": "message",
+              "value": "Solicitud vía botón de feedback (el usuario eligió 'Hablar con humano' después de una respuesta del bot)."
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1040,
+        4192
+      ],
+      "id": "feed1aaa-2222-4789-0123-000000000031",
+      "name": "Escalate ticket (button)",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-text-1",
+              "leftValue": "={{ $json.messages && $json.messages[0] && $json.messages[0].type === 'text' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1488,
+        4496
+      ],
+      "id": "7dcbd6d4-4be1-430b-a0cf-46e34415afe9",
+      "name": "¿Es mensaje de texto?"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Por ahora solo puedo procesar mensajes de texto. ¿Podrías escribirme tu consulta?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1328,
+        4752
+      ],
+      "id": "86afdb2a-48a4-4f70-8eea-3deeb52a99f3",
+      "name": "Send non-text reply",
+      "webhookId": "a1b2c3d4-1111-4789-0123-456789abcd01",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/active",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1280,
+        4448
+      ],
+      "id": "2d8d1d16-cfb4-40a5-828e-324158954006",
+      "name": "Get active ticket",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-escalated-1",
+              "leftValue": "={{ $json && $json.status === 'escalated' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1072,
+        4240
+      ],
+      "id": "02cb64dd-e7b6-4779-b390-b59ed67814af",
+      "name": "¿Ticket activo está elevado?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1044244755448383/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}\",\n  \"type\": \"interactive\",\n  \"interactive\": {\n    \"type\": \"button\",\n    \"body\": { \"text\": \"Tu caso anterior sigue con un agente humano. ¿Qué prefieres hacer?\" },\n    \"action\": {\n      \"buttons\": [\n        { \"type\": \"reply\", \"reply\": { \"id\": \"continue_escalation\", \"title\": \"Continuar caso\" } },\n        { \"type\": \"reply\", \"reply\": { \"id\": \"new_ticket\", \"title\": \"Nueva consulta\" } }\n      ]\n    }\n  }\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -800,
+        4160
+      ],
+      "id": "4d0a8af2-6f41-4c54-80cc-3c1186311660",
+      "name": "Send escalation buttons",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HLThg0Qp0P8xrKvS",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Tuvimos un problema al cerrar tu ticket. Nuestro equipo ya fue notificado, en breve lo revisamos.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -160,
+        4160
+      ],
+      "id": "32eaad74-5b83-42fc-8cd8-3201f918fa30",
+      "name": "Send close error fallback",
+      "webhookId": "a1b2c3d4-2222-4789-0123-456789abcd02",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Tuve un problema procesando tu mensaje. ¿Podrías intentarlo de nuevo en unos momentos?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        4912
+      ],
+      "id": "98ef33bc-d235-4d17-ae2e-e2add430d41e",
+      "name": "Send chat fallback",
+      "webhookId": "a1b2c3d4-3333-4789-0123-456789abcd03",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1888,
+        4176
+      ],
+      "id": "1983cfa8-b50f-4a2f-af84-bcb82587bdb8",
+      "name": "WhatsApp Trigger",
+      "webhookId": "860bb4d1-31fa-4791-a6ed-f36046f677c5",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "x9ra6v8EXZXJ2jWT",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rag-api.imcodigital.com/tickets/classify-intent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -784,
+        4528
+      ],
+      "id": "e12d6954-44ea-4d8c-87b4-bc2ecd9b3fb2",
+      "name": "Classify intent1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-resolved-1",
+              "leftValue": "={{ $json.resolved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -592,
+        4384
+      ],
+      "id": "5d903108-708b-41d0-b660-9ab469cdb3ef",
+      "name": "¿Usuario indica resuelto?1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/close",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reason",
+              "value": "user_confirmed"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -432,
+        4080
+      ],
+      "id": "ad58c426-c094-49b6-9483-f7cbaf0d6652",
+      "name": "Close ticket1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Listo, cerramos tu ticket. Si necesitas algo más, escríbeme y abrimos uno nuevo.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -160,
+        3984
+      ],
+      "id": "e441a1a2-0951-4c4e-a711-6b7ca37bbdde",
+      "name": "Send close confirmation1",
+      "webhookId": "e1a2b3c4-d5f6-4789-0123-456789abcdef",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-escalate-1",
+              "leftValue": "={{ $json.escalate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -368,
+        4400
+      ],
+      "id": "5a3bb13e-f93e-4a8e-9f22-0b57481d1243",
+      "name": "¿Usuario quiere humano?1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/escalate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reason",
+              "value": "user_requested"
+            },
+            {
+              "name": "channel",
+              "value": "whatsapp"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -128,
+        4400
+      ],
+      "id": "9439e043-169e-44a0-8e0f-3be01a316658",
+      "name": "Escalate ticket1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@imcodigital.com",
+        "toEmail": "soporte-l2@imcodigital.com",
+        "subject": "=[L2] Ticket elevado {{ $json.id }} — {{ $json.customer_id }}",
+        "emailFormat": "text",
+        "text": "=Se elevó un ticket desde el bot de soporte.\n\nTicket ID: {{ $json.id }}\nCliente: {{ $json.customer_id }}\nCanal: {{ $json.channel }}\nElevado: {{ $json.escalated_at }}\nRazón: {{ $json.escalation_reason }}\n\n== Problema reportado ==\n{{ $json.error_summary }}\n\n== Lo que intentó el bot ==\n{{ $json.resolution_summary }}\n\nÚltimo mensaje del cliente:\n{{ $('WhatsApp Trigger').item.json.messages[0].text ? $('WhatsApp Trigger').item.json.messages[0].text.body : '(elevación disparada por botón, sin mensaje de texto adicional)' }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        128,
+        4176
+      ],
+      "id": "bf084791-d593-4b7e-910f-99ddcf1da41a",
+      "name": "Send escalation email1",
+      "webhookId": "5bfd8847-4b3e-49f4-adf4-6f9be8deaede",
+      "credentials": {
+        "smtp": {
+          "id": "tFUrvZfxiOJU3oVW",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Listo, transferimos tu caso a un agente humano. En breve te contactará. Mientras tanto, puedes escribir aquí cualquier detalle adicional y quedará registrado.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        4336
+      ],
+      "id": "b69f097c-8fb0-442c-a0a5-fe9a2efec2a5",
+      "name": "Send escalation confirmation1",
+      "webhookId": "a1b2c3d4-4444-4789-0123-456789abcd04",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "Tuvimos un problema al transferir tu caso. Nuestro equipo ya fue notificado, en breve lo revisamos.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        4528
+      ],
+      "id": "2f202409-1244-40b7-8dc0-0688528dff41",
+      "name": "Send escalate error fallback1",
+      "webhookId": "a1b2c3d4-5555-4789-0123-456789abcd05",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rag-api.imcodigital.com/chat",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "customer_id",
+              "value": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}"
+            },
+            {
+              "name": "question",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}"
+            },
+            {
+              "name": "channel",
+              "value": "whatsapp"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -480,
+        4736
+      ],
+      "id": "021ec06a-e8c6-4d5a-bfc1-2c0112ae7893",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1044244755448383",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.answer }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        4720
+      ],
+      "id": "7437c055-a8cd-402f-8245-15f1cf9767db",
+      "name": "Send message",
+      "webhookId": "36c2f553-8f32-461d-944f-0e88caeef4fb",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "qYIYIaNihrq4obGV",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1044244755448383/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}\",\n  \"type\": \"interactive\",\n  \"interactive\": {\n    \"type\": \"button\",\n    \"body\": { \"text\": \"¿Te ayudó esta respuesta?\" },\n    \"action\": {\n      \"buttons\": [\n        { \"type\": \"reply\", \"reply\": { \"id\": \"feedback_resolved\", \"title\": \"Sí, funcionó\" } },\n        { \"type\": \"reply\", \"reply\": { \"id\": \"feedback_continue\", \"title\": \"Sigo con problema\" } },\n        { \"type\": \"reply\", \"reply\": { \"id\": \"feedback_escalate\", \"title\": \"Hablar con humano\" } }\n      ]\n    }\n  }\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        16,
+        4720
+      ],
+      "id": "feed1aaa-3333-4789-0123-000000000032",
+      "name": "Send feedback buttons",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HLThg0Qp0P8xrKvS",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rag-api.imcodigital.com/tickets/auto-close-stale",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "inactivity_minutes",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1696,
+        4432
+      ],
+      "id": "1f8bfb9e-d0c6-4e02-a9b1-21d1c22617bd",
+      "name": "Auto-close stale tickets1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Mj0XxJRiUtCJr4fb",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1952,
+        4432
+      ],
+      "id": "050ea4d7-ab4c-4907-ae1b-435b3d1de953",
+      "name": "Cada Hora"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "¿Es interactive?": {
+      "main": [
+        [
+          {
+            "node": "Switch botón",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es mensaje de texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch botón": {
+      "main": [
+        [
+          {
+            "node": "Close ticket (button)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send continue-escalation confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close ticket1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send feedback-continue message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate ticket (button)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close ticket (button)": {
+      "main": [
+        [
+          {
+            "node": "Send new-ticket confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send new-ticket error fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate ticket (button)": {
+      "main": [
+        [
+          {
+            "node": "Send escalation email1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send escalation confirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send escalate error fallback1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es mensaje de texto?": {
+      "main": [
+        [
+          {
+            "node": "Get active ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send non-text reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get active ticket": {
+      "main": [
+        [
+          {
+            "node": "¿Ticket activo está elevado?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify intent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ticket activo está elevado?": {
+      "main": [
+        [
+          {
+            "node": "Send escalation buttons",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify intent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "¿Es interactive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify intent1": {
+      "main": [
+        [
+          {
+            "node": "¿Usuario indica resuelto?1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Usuario indica resuelto?1": {
+      "main": [
+        [
+          {
+            "node": "Close ticket1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Usuario quiere humano?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close ticket1": {
+      "main": [
+        [
+          {
+            "node": "Send close confirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send close error fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Usuario quiere humano?1": {
+      "main": [
+        [
+          {
+            "node": "Escalate ticket1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate ticket1": {
+      "main": [
+        [
+          {
+            "node": "Send escalation email1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send escalation confirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send escalate error fallback1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send chat fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "Send feedback buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada Hora": {
+      "main": [
+        [
+          {
+            "node": "Auto-close stale tickets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fd33dd24-d3af-46fe-ab39-03430ac40610",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7ca7d2058797d45944b926762da09766349a0e32c2c33e4ae3798658c91145fa"
+  },
+  "id": "tLRqvFi04HYwRy8T",
+  "tags": []
+}
