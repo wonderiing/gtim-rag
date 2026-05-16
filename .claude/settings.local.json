@@ -5,7 +5,10 @@
       "Bash(.venv/Scripts/python.exe -c \"from app.api.routes import tickets, chat; from app.services import tickets as ts, chat as cs, history as hs; from app.schemas.chat import ChatRequest, ChatResponse; print\\('imports OK'\\)\")",
       "Bash(.venv/Scripts/python.exe -c \"from app.api.routes import tickets; from app.services import tickets as ts; from app.schemas.ticket import IntentCheckRequest, IntentCheckResponse; print\\('imports OK'\\)\")",
       "Bash(.venv/Scripts/python.exe -c \"from app.main import app; print\\('app loaded'\\); print\\([r.path for r in app.routes if hasattr\\(r, 'path'\\)]\\)\")",
-      "Bash(.venv/Scripts/python.exe -c ' *)"
+      "Bash(.venv/Scripts/python.exe -c ' *)",
+      "Bash(python *)",
+      "Bash(python3 -c \"import sqlalchemy\")",
+      "Bash(/home/wndr/Projects/IMCO/gtim-rag/.venv/bin/python *)"
     ]
   }
 }

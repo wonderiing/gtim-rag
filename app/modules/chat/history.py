@@ -14,11 +14,15 @@ async def get_or_create_open_ticket(
     customer_id: str,
     channel: str | None = None,
 ) -> str:
-    """Devuelve el id del ticket abierto para el cliente; si no hay, crea uno nuevo con UUID."""
+    """Devuelve el id del ticket vigente para el cliente; si no hay, crea uno nuevo con UUID.
+
+    Considera vigente tanto `open` como `escalated`: cuando el ticket está elevado
+    seguimos queriendo asociar mensajes del cliente a él (para que L2 vea todo
+    el flujo y para que el chat haga short-circuit), no abrir uno nuevo."""
     query = (
         select(Ticket.id)
         .where(Ticket.customer_id == customer_id)
-        .where(Ticket.status == "open")
+        .where(Ticket.status.in_(("open", "escalated")))
         .order_by(Ticket.created_at.desc())
         .limit(1)
     )

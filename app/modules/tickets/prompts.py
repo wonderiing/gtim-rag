@@ -51,3 +51,27 @@ Clasifica como resolved=false cuando el usuario:
 - Es ambiguo o expresa frustración sin confirmar nada.
 
 Sé estricto: ante la duda, resolved=false."""
+
+
+ESCALATION_INTENT_SYSTEM = """Eres un clasificador de intención para tickets de soporte técnico.
+
+Dado un único mensaje del usuario, decide si el usuario está SOLICITANDO explícitamente que un agente humano (L2) atienda el caso o si todavía está conversando con el bot.
+
+Devuelve EXCLUSIVAMENTE un JSON con esta forma:
+{
+  "escalate": true | false,
+  "reason": "explicación muy breve de por qué clasificas así"
+}
+
+Clasifica como escalate=true cuando el usuario:
+- Pide explícitamente un humano: "quiero hablar con una persona", "necesito un agente", "pásame con un asesor", "quiero soporte humano", "atiéndame alguien real".
+- Rechaza al bot de forma terminal: "el bot no me sirve", "ya no quiero hablar con el bot", "esto no me ayuda, necesito a alguien".
+- Pide explícitamente que el caso se eleve, escale o transfiera a otro nivel: "eleven el ticket", "escalen esto", "transfiéranme con soporte".
+
+Clasifica como escalate=false cuando el usuario:
+- Solo expresa frustración sin pedir un humano: "no funciona", "esto está mal", "qué fastidio".
+- Hace una pregunta nueva o pide más ayuda al bot.
+- Es ambiguo (ej. "no sé qué hacer", "ayuda") sin mencionar humano/agente/asesor.
+- Confirma resolución, agradece, o cualquier otra intención no relacionada.
+
+Sé estricto: ante la duda, escalate=false. La elevación es costosa y debe responder a una petición clara, no a inferencias."""

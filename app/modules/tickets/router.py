@@ -5,13 +5,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_api_key
 from app.core.database import get_db
+from app.modules.tickets import llm as tickets_llm
 from app.modules.tickets import service as tickets_service
 from app.modules.tickets.schemas import (
     AutoCloseRequest,
     AutoCloseResponse,
     CloseTicketRequest,
+    EscalateByCustomerRequest,
+    EscalateTicketRequest,
+    EscalationCheckRequest,
+    EscalationCheckResponse,
     IntentCheckRequest,
     IntentCheckResponse,
+    IntentClassifyRequest,
+    IntentClassifyResponse,
     TicketResponse,
 )
 
@@ -29,7 +36,7 @@ async def check_resolution(payload: IntentCheckRequest) -> IntentCheckResponse:
     """Clasifica si un mensaje del usuario indica intención de cerrar el ticket.
     Endpoint stateless: no toca BD, solo evalúa el texto."""
     try:
-        resolved, reason = await tickets_service.classify_resolution_intent(
+        resolved, reason = await tickets_llm.classify_resolution_intent(
             payload.message
         )
     except Exception as e:
@@ -38,6 +45,47 @@ async def check_resolution(payload: IntentCheckRequest) -> IntentCheckResponse:
             detail=f"Error clasificando intención: {e}",
         ) from e
     return IntentCheckResponse(resolved=resolved, reason=reason)
+
+
+@router.post("/check-escalation", response_model=EscalationCheckResponse)
+async def check_escalation(payload: EscalationCheckRequest) -> EscalationCheckResponse:
+    """Clasifica si un mensaje del usuario solicita ser atendido por un agente humano.
+    Endpoint stateless: no toca BD, solo evalúa el texto."""
+    try:
+        escalate, reason = await tickets_llm.classify_escalation_intent(
+            payload.message
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error clasificando intención: {e}",
+        ) from e
+    return EscalationCheckResponse(escalate=escalate, reason=reason)
+
+
+@router.post("/classify-intent", response_model=IntentClassifyResponse)
+async def classify_intent(payload: IntentClassifyRequest) -> IntentClassifyResponse:
+    """Clasifica en una sola llamada cierre y elevación. Stateless.
+
+    Pensado para orquestadores (n8n) que antes hacían dos round-trips a
+    `/check-resolution` y `/check-escalation`. Internamente ejecuta ambos
+    clasificadores en paralelo y reusa sus pre-filtros de keywords."""
+    try:
+        (resolved, resolution_reason), (
+            escalate,
+            escalation_reason,
+        ) = await tickets_llm.classify_intent(payload.message)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error clasificando intención: {e}",
+        ) from e
+    return IntentClassifyResponse(
+        resolved=resolved,
+        escalate=escalate,
+        resolution_reason=resolution_reason,
+        escalation_reason=escalation_reason,
+    )
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
@@ -84,8 +132,6 @@ async def close_open_ticket_for_customer(
     payload: CloseTicketRequest,
     db: AsyncSession = Depends(get_db),
 ) -> TicketResponse:
-    """Cierra el ticket abierto del cliente. Útil cuando el consumidor (n8n, frontend)
-    solo conoce el customer_id (p. ej. wa_id) y no el UUID del ticket."""
     open_ticket = await tickets_service.find_open_ticket_by_customer(db, customer_id)
     if open_ticket is None:
         raise HTTPException(
@@ -109,6 +155,66 @@ async def close_open_ticket_for_customer(
             detail="Ticket no encontrado",
         )
     return TicketResponse.model_validate(closed)
+
+
+@router.post("/{ticket_id}/escalate", response_model=TicketResponse)
+async def escalate_ticket(
+    ticket_id: str,
+    payload: EscalateTicketRequest,
+    db: AsyncSession = Depends(get_db),
+) -> TicketResponse:
+    """Eleva un ticket a L2. Extrae error/intento de resolución del historial y
+    marca el ticket como elevado. Idempotente: re-llamar no re-extrae."""
+    try:
+        ticket = await tickets_service.escalate_ticket(
+            db, ticket_id, reason=payload.reason.value
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al elevar el ticket: {e}",
+        ) from e
+
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket no encontrado",
+        )
+    return TicketResponse.model_validate(ticket)
+
+
+@router.post("/by-customer/{customer_id}/escalate", response_model=TicketResponse)
+async def escalate_open_ticket_for_customer(
+    customer_id: str,
+    payload: EscalateByCustomerRequest,
+    db: AsyncSession = Depends(get_db),
+) -> TicketResponse:
+    """Eleva el ticket abierto del cliente; si no existe, lo crea. Útil cuando el
+    consumidor (n8n, frontend) solo conoce el customer_id y queremos que la elevación
+    cubra también la primera interacción del usuario.
+
+    Si `message` viene en el body, se persiste en el historial antes de extraer,
+    para que L2 vea exactamente lo que el usuario pidió al solicitar humano."""
+    try:
+        ticket = await tickets_service.escalate_or_create_for_customer(
+            db,
+            customer_id=customer_id,
+            reason=payload.reason.value,
+            channel=payload.channel,
+            message=payload.message,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al elevar el ticket: {e}",
+        ) from e
+
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket no encontrado",
+        )
+    return TicketResponse.model_validate(ticket)
 
 
 @router.post("/auto-close-stale", response_model=AutoCloseResponse)

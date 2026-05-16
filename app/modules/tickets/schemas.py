@@ -11,6 +11,13 @@ class CloseReason(str, Enum):
     MANUAL = "manual"
 
 
+class EscalationReason(str, Enum):
+    USER_REQUESTED = "user_requested"
+    LOW_CONFIDENCE = "low_confidence"
+    AGENT = "agent"
+    MANUAL = "manual"
+
+
 class TicketResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -24,6 +31,8 @@ class TicketResponse(BaseModel):
     created_at: datetime
     closed_at: datetime | None
     last_user_activity_at: datetime | None
+    escalated_at: datetime | None
+    escalation_reason: str | None
 
 
 class CloseTicketRequest(BaseModel):
@@ -53,3 +62,60 @@ class IntentCheckRequest(BaseModel):
 class IntentCheckResponse(BaseModel):
     resolved: bool
     reason: str
+
+
+class EscalationCheckRequest(BaseModel):
+    message: str = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="Mensaje del usuario a clasificar para intención de elevación",
+    )
+
+
+class EscalationCheckResponse(BaseModel):
+    escalate: bool
+    reason: str
+
+
+class IntentClassifyRequest(BaseModel):
+    message: str = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="Mensaje del usuario a clasificar para intención de cierre y elevación",
+    )
+
+
+class IntentClassifyResponse(BaseModel):
+    resolved: bool
+    escalate: bool
+    resolution_reason: str
+    escalation_reason: str
+
+
+class EscalateTicketRequest(BaseModel):
+    reason: EscalationReason = Field(
+        EscalationReason.MANUAL,
+        description="Motivo de la elevación del ticket a L2",
+    )
+
+
+class EscalateByCustomerRequest(BaseModel):
+    reason: EscalationReason = Field(
+        EscalationReason.USER_REQUESTED,
+        description="Motivo de la elevación del ticket a L2",
+    )
+    channel: str | None = Field(
+        None,
+        max_length=32,
+        description="Canal de origen, usado solo si hay que crear el ticket",
+    )
+    message: str | None = Field(
+        None,
+        max_length=4000,
+        description=(
+            "Mensaje del usuario que disparó la elevación. "
+            "Si se provee, se persiste en el historial antes de extraer el resumen."
+        ),
+    )

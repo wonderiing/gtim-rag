@@ -25,3 +25,7 @@ class Ticket(Base):
     error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     resolution_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     resolved_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    escalated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    escalation_reason: Mapped[str | None] = mapped_column(String, nullable=True)
