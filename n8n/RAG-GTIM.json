@@ -7,6 +7,39 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-inbound-msg-1",
+              "leftValue": "={{ !!($json.messages && $json.messages[0] && $json.messages[0].from) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1808,
+        4176
+      ],
+      "id": "guard1aa-0000-4789-0123-000000000040",
+      "name": "¿Hay mensaje inbound?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "strict",
             "version": 2
           },
@@ -1196,11 +1229,23 @@
       "main": [
         [
           {
-            "node": "¿Es interactive?",
+            "node": "¿Hay mensaje inbound?",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "¿Hay mensaje inbound?": {
+      "main": [
+        [
+          {
+            "node": "¿Es interactive?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     },
     "Classify intent1": {
