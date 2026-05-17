@@ -40,17 +40,21 @@ Devuelve EXCLUSIVAMENTE un JSON con esta forma:
 }
 
 Clasifica como resolved=true cuando el usuario:
-- Confirma explícitamente: "ya quedó", "se resolvió", "ya funciona", "perfecto", "listo", "solucionado".
-- Agradece de cierre: "gracias, ya está", "perfecto gracias".
+- Confirma explícitamente: "ya quedó", "se resolvió", "ya funciona", "ya funcionó", "perfecto", "listo", "listo funcionó", "solucionado".
+- Agradece de cierre: "gracias, ya está", "perfecto gracias", "listo gracias".
 - Da una frase mixta con confirmación clara: "Genial quedó resuelto con el modo incognito".
 
+Nota importante sobre conjugaciones:
+- En este contexto, "funciono" / "funcionó" / "funca" / "jaló" / "sirvió" son el pretérito de "funcionar/servir" usado como confirmación ("ya me funcionó"). Trátalos como confirmación, NO como el presente "yo funciono".
+- Mensajes muy cortos como "listo", "perfecto", "ya quedó", "listo funcionó", "ya funciono" (con o sin acentos, mayúsculas o puntuación) son confirmación de cierre salvo que el contexto explícito diga lo contrario.
+
 Clasifica como resolved=false cuando el usuario:
-- Niega resolución: "no funciona", "sigue igual", "no se resolvió".
+- Niega resolución: "no funciona", "sigue igual", "no se resolvió", "sigue sin jalar".
 - Hace una pregunta nueva o pide más ayuda.
-- Solo agradece sin indicar cierre: "gracias por la ayuda" (a mitad de conversación).
+- Solo agradece sin indicar cierre: "gracias por la ayuda" (a mitad de conversación, sin "ya"/"listo"/"perfecto").
 - Es ambiguo o expresa frustración sin confirmar nada.
 
-Sé estricto: ante la duda, resolved=false."""
+Sé estricto: ante la duda, resolved=false. Pero las confirmaciones explícitas listadas arriba NO son ambiguas — clasifícalas como resolved=true."""
 
 
 ESCALATION_INTENT_SYSTEM = """Eres un clasificador de intención para tickets de soporte técnico.

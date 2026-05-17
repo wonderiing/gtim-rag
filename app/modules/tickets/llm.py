@@ -37,11 +37,32 @@ def _normalize(text: str) -> str:
 # perder un cierre legítimo.
 _RESOLUTION_TRIGGER_RE = re.compile(
     r"\b("
-    r"listo|perfecto|gracias|quedo|resuelto|resolvio|funciona|funca|"
+    r"listo|perfecto|gracias|quedo|resuelto|resolvio|funciona|funciono|funca|"
     r"jalo|jala|jalando|solucionado|genial|correcto|ya esta|ya estamos|"
-    r"sirvio|arreglo|arreglado|arreglada|salio"
+    r"sirve|sirvio|arreglo|arreglado|arreglada|salio|"
+    r"ok|okay|vale|chido"
     r")\b"
 )
+
+# Patrones de cierre INEQUÍVOCOS. Si el mensaje completo (tras normalizar y
+# limpiar puntuación) coincide con alguno, devolvemos resolved=True sin gastar
+# una llamada al LLM. La varianza del clasificador a temperatura 0.2 ha cerrado
+# falsos negativos con frases tan claras como "listo funciono" — esto las saca
+# del camino del LLM.
+_RESOLUTION_DIRECT_CONFIRM_RE = re.compile(
+    r"^("
+    r"listo|perfecto|solucionado|resuelto|resolvio|"
+    r"funciono|funciona|jalo|jala|sirvio|arreglado|arreglo|salio|"
+    r"ya quedo|ya esta|ya esta listo|ya quedo listo|"
+    r"ya funciono|ya funciona|ya jalo|ya sirvio|ya arreglo|"
+    r"listo gracias|gracias listo|perfecto gracias|gracias perfecto|"
+    r"listo funciono|listo funciona|listo ya quedo|perfecto funciono|"
+    r"ya funciono gracias|ya quedo gracias|ya jalo gracias|"
+    r"sirvio gracias|jalo gracias|todo listo|todo bien|todo bien gracias"
+    r")$"
+)
+
+_PUNCT_RE = re.compile(r"[^\w\s]")
 
 _ESCALATION_TRIGGER_RE = re.compile(
     r"\b("
@@ -53,6 +74,12 @@ _ESCALATION_TRIGGER_RE = re.compile(
 
 def _has_any_trigger(message: str, pattern: re.Pattern[str]) -> bool:
     return pattern.search(_normalize(message)) is not None
+
+
+def _is_direct_resolution_confirmation(message: str) -> bool:
+    cleaned = _PUNCT_RE.sub(" ", _normalize(message))
+    cleaned = " ".join(cleaned.split())
+    return bool(_RESOLUTION_DIRECT_CONFIRM_RE.fullmatch(cleaned))
 
 
 def _format_transcript(history: list[ChatMessage]) -> str:
@@ -123,6 +150,9 @@ async def _classify_json_intent(
 
 
 async def classify_resolution_intent(message: str) -> tuple[bool, str]:
+    if _is_direct_resolution_confirmation(message):
+        logger.debug("classify_resolution_intent: direct confirmation (skip LLM)")
+        return True, "direct_confirmation"
     if not _has_any_trigger(message, _RESOLUTION_TRIGGER_RE):
         logger.debug("classify_resolution_intent: skip LLM (no trigger keywords)")
         return False, "no_trigger_keywords"
