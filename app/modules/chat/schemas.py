@@ -24,3 +24,4 @@ class ChatResponse(BaseModel):
     question: str
     answer: str
     chunks: list[RetrievedChunk]
+    should_request_feedback: bool = False

@@ -25,7 +25,7 @@ async def chat(
     db: AsyncSession = Depends(get_db),
 ) -> ChatResponse:
     try:
-        ticket_id, answer, results = await chat_service.chat(
+        ticket_id, answer, should_request_feedback, results = await chat_service.chat(
             db=db,
             customer_id=payload.customer_id,
             question=payload.question,
@@ -47,6 +47,7 @@ async def chat(
         question=payload.question,
         answer=answer,
         chunks=chunks,
+        should_request_feedback=should_request_feedback,
     )
 
 

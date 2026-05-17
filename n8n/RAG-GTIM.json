@@ -28,10 +28,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -1808,
-        4176
+        -1344,
+        832
       ],
-      "id": "guard1aa-0000-4789-0123-000000000040",
+      "id": "a05e5b6b-b542-4e3d-918e-1473b9ede70d",
       "name": "¿Hay mensaje inbound?"
     },
     {
@@ -61,10 +61,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -1632,
-        4192
+        -1120,
+        832
       ],
-      "id": "03babed6-9199-4351-b228-e81fda1eaf29",
+      "id": "a5de7401-3dd5-48fc-8497-647a86c6b043",
       "name": "¿Es interactive?"
     },
     {
@@ -198,10 +198,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        -1472,
-        3952
+        0,
+        32
       ],
-      "id": "b4f4f90b-f75b-4197-9d82-b0c50aa76457",
+      "id": "9b6afd91-c07d-43ca-a654-fbd5a04d19bb",
       "name": "Switch botón"
     },
     {
@@ -226,17 +226,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1280,
-        3824
+        224,
+        -256
       ],
-      "id": "7386fa21-e839-45a0-a20f-d3ac3074ac6a",
+      "id": "a8ab83db-3362-4ff4-890f-e66e3310dac2",
       "name": "Close ticket (button)",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       },
@@ -253,16 +253,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -1040,
-        3568
+        448,
+        -352
       ],
-      "id": "1233399b-8697-401a-9a50-c737a6748185",
+      "id": "55e2516d-506c-4900-8ee4-40c15e402807",
       "name": "Send new-ticket confirmation",
       "webhookId": "a1b2c3d4-6666-4789-0123-456789abcd06",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -277,16 +277,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -1040,
-        3824
+        448,
+        -160
       ],
-      "id": "fbaac45e-d74b-44a6-b576-1525e9a3e52a",
+      "id": "c03a0ce3-8240-4821-897c-cb12db704f1e",
       "name": "Send new-ticket error fallback",
       "webhookId": "a1b2c3d4-7777-4789-0123-456789abcd07",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -301,16 +301,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -1280,
-        4064
+        224,
+        -448
       ],
-      "id": "04324871-24c4-4ca8-9707-9bbdc01fb7b0",
+      "id": "079f0e7b-d57e-4c4d-ab2b-47ec023396a1",
       "name": "Send continue-escalation confirmation",
       "webhookId": "a1b2c3d4-8888-4789-0123-456789abcd08",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -325,64 +325,18 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -1280,
-        4192
+        224,
+        352
       ],
-      "id": "feed1aaa-1111-4789-0123-000000000030",
+      "id": "7d6bd61c-18b7-4e1b-99ec-9f5f24755a7e",
       "name": "Send feedback-continue message",
       "webhookId": "a1b2c3d4-9999-4789-0123-456789abcd09",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "=https://rag-api.imcodigital.com/tickets/by-customer/{{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}/escalate",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "reason",
-              "value": "user_requested"
-            },
-            {
-              "name": "channel",
-              "value": "whatsapp"
-            },
-            {
-              "name": "message",
-              "value": "Solicitud vía botón de feedback (el usuario eligió 'Hablar con humano' después de una respuesta del bot)."
-            }
-          ]
-        },
-        "options": {
-          "timeout": 30000
-        }
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        -1040,
-        4192
-      ],
-      "id": "feed1aaa-2222-4789-0123-000000000031",
-      "name": "Escalate ticket (button)",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
-          "name": "Header Auth account"
-        }
-      },
-      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -411,10 +365,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -1488,
-        4496
+        -896,
+        896
       ],
-      "id": "7dcbd6d4-4be1-430b-a0cf-46e34415afe9",
+      "id": "6e61d2b9-60de-4bd8-9f16-24d3c7237218",
       "name": "¿Es mensaje de texto?"
     },
     {
@@ -428,16 +382,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -1328,
-        4752
+        -672,
+        992
       ],
-      "id": "86afdb2a-48a4-4f70-8eea-3deeb52a99f3",
+      "id": "801ac2d1-12c3-4b3c-8638-9984db780bd5",
       "name": "Send non-text reply",
       "webhookId": "a1b2c3d4-1111-4789-0123-456789abcd01",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -453,17 +407,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1280,
-        4448
+        -672,
+        800
       ],
-      "id": "2d8d1d16-cfb4-40a5-828e-324158954006",
+      "id": "86052091-9ee6-46ce-bc93-2bff6c33cd89",
       "name": "Get active ticket",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       },
@@ -496,10 +450,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -1072,
-        4240
+        -448,
+        272
       ],
-      "id": "02cb64dd-e7b6-4779-b390-b59ed67814af",
+      "id": "afee2ca4-8241-4c48-b9b6-166243215b1b",
       "name": "¿Ticket activo está elevado?"
     },
     {
@@ -527,18 +481,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -800,
-        4160
+        -224,
+        224
       ],
-      "id": "4d0a8af2-6f41-4c54-80cc-3c1186311660",
+      "id": "647e6884-fd1b-452d-aa10-295013219eaf",
       "name": "Send escalation buttons",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "HLThg0Qp0P8xrKvS",
-          "name": "Header Auth account 2"
+          "id": "9vV68hGVgnENb8CE",
+          "name": "Bearer"
         }
       }
     },
@@ -553,16 +507,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -160,
-        4160
+        448,
+        224
       ],
-      "id": "32eaad74-5b83-42fc-8cd8-3201f918fa30",
+      "id": "ff747023-f3c1-44ec-ad03-f803f6d622f6",
       "name": "Send close error fallback",
       "webhookId": "a1b2c3d4-2222-4789-0123-456789abcd02",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -577,16 +531,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -256,
-        4912
+        672,
+        1312
       ],
-      "id": "98ef33bc-d235-4d17-ae2e-e2add430d41e",
+      "id": "5cfd2521-54d8-4e08-883c-c449b06c46a5",
       "name": "Send chat fallback",
       "webhookId": "a1b2c3d4-3333-4789-0123-456789abcd03",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -600,16 +554,16 @@
       "type": "n8n-nodes-base.whatsAppTrigger",
       "typeVersion": 1,
       "position": [
-        -1888,
-        4176
+        -1568,
+        832
       ],
-      "id": "1983cfa8-b50f-4a2f-af84-bcb82587bdb8",
+      "id": "b1c01021-0b5c-4926-8519-0ae1b480a999",
       "name": "WhatsApp Trigger",
       "webhookId": "860bb4d1-31fa-4791-a6ed-f36046f677c5",
       "credentials": {
         "whatsAppTriggerApi": {
-          "id": "x9ra6v8EXZXJ2jWT",
-          "name": "WhatsApp OAuth account"
+          "id": "ursTyCcU4xOPixLp",
+          "name": "RAG-N8N"
         }
       }
     },
@@ -635,18 +589,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -784,
-        4528
+        -224,
+        976
       ],
-      "id": "e12d6954-44ea-4d8c-87b4-bc2ecd9b3fb2",
+      "id": "0168823d-c52b-486a-b31d-b2e90e64a1a7",
       "name": "Classify intent1",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
-          "name": "Header Auth account"
+          "id": "9vV68hGVgnENb8CE",
+          "name": "Bearer"
         }
       },
       "onError": "continueErrorOutput"
@@ -678,10 +632,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -592,
-        4384
+        0,
+        736
       ],
-      "id": "5d903108-708b-41d0-b660-9ab469cdb3ef",
+      "id": "706515d5-9454-4e65-899c-89e3d192f95a",
       "name": "¿Usuario indica resuelto?1"
     },
     {
@@ -706,17 +660,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -432,
-        4080
+        224,
+        128
       ],
-      "id": "ad58c426-c094-49b6-9483-f7cbaf0d6652",
+      "id": "d7c00436-7b38-4014-9543-29e90d03e50d",
       "name": "Close ticket1",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       },
@@ -733,16 +687,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -160,
-        3984
+        448,
+        32
       ],
-      "id": "e441a1a2-0951-4c4e-a711-6b7ca37bbdde",
+      "id": "93d0e21e-4138-4cd6-8878-9d5f84e6dade",
       "name": "Send close confirmation1",
       "webhookId": "e1a2b3c4-d5f6-4789-0123-456789abcdef",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -773,10 +727,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -368,
-        4400
+        224,
+        976
       ],
-      "id": "5a3bb13e-f93e-4a8e-9f22-0b57481d1243",
+      "id": "c6e483a1-1a26-4999-b0d6-97c305e0f94e",
       "name": "¿Usuario quiere humano?1"
     },
     {
@@ -798,7 +752,7 @@
             },
             {
               "name": "message",
-              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}"
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].text?.body || 'Solicitud vía botón de feedback (el usuario eligió Hablar con humano después de una respuesta del bot).' }}"
             }
           ]
         },
@@ -809,17 +763,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -128,
-        4400
+        448,
+        720
       ],
-      "id": "9439e043-169e-44a0-8e0f-3be01a316658",
-      "name": "Escalate ticket1",
+      "id": "d6222f44-1bd6-4fd4-bcb4-244593e0ef39",
+      "name": "Escalate ticket",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       },
@@ -837,16 +791,16 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        128,
-        4176
+        416,
+        656
       ],
-      "id": "bf084791-d593-4b7e-910f-99ddcf1da41a",
+      "id": "a3d04b5f-3ca9-49c6-beb0-87a395c246ca",
       "name": "Send escalation email1",
       "webhookId": "5bfd8847-4b3e-49f4-adf4-6f9be8deaede",
       "credentials": {
         "smtp": {
-          "id": "tFUrvZfxiOJU3oVW",
-          "name": "SMTP account"
+          "id": "Mve40HcVTjerXbIt",
+          "name": "imco"
         }
       }
     },
@@ -861,16 +815,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        128,
-        4336
+        880,
+        400
       ],
-      "id": "b69f097c-8fb0-442c-a0a5-fe9a2efec2a5",
+      "id": "bc859af0-dacf-4066-812d-defbcc92e5ca",
       "name": "Send escalation confirmation1",
       "webhookId": "a1b2c3d4-4444-4789-0123-456789abcd04",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -885,16 +839,16 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        112,
-        4528
+        864,
+        880
       ],
-      "id": "2f202409-1244-40b7-8dc0-0688528dff41",
+      "id": "a5cf7c5a-d34a-4e18-9c7e-760162596b85",
       "name": "Send escalate error fallback1",
       "webhookId": "a1b2c3d4-5555-4789-0123-456789abcd05",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
     },
@@ -934,17 +888,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -480,
-        4736
+        448,
+        1216
       ],
-      "id": "021ec06a-e8c6-4d5a-bfc1-2c0112ae7893",
+      "id": "e901ffb5-080b-4b16-9e77-175c035a4881",
       "name": "HTTP Request",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       },
@@ -961,18 +915,51 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        -224,
-        4720
+        672,
+        1120
       ],
-      "id": "7437c055-a8cd-402f-8245-15f1cf9767db",
+      "id": "cd054b60-ba62-48f4-a705-980547ae7047",
       "name": "Send message",
       "webhookId": "36c2f553-8f32-461d-944f-0e88caeef4fb",
       "credentials": {
         "whatsAppApi": {
-          "id": "qYIYIaNihrq4obGV",
-          "name": "WhatsApp account"
+          "id": "5A0n7fRsrKOu7tWP",
+          "name": "RAG-SEND-N8N"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-should-request-feedback-1",
+              "leftValue": "={{ $('HTTP Request').item.json.should_request_feedback === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        1120
+      ],
+      "id": "1f8c4d2a-9b3e-4a7c-b8e2-5d6f1a2b3c4d",
+      "name": "¿Pedir feedback?"
     },
     {
       "parameters": {
@@ -999,18 +986,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        16,
-        4720
+        1120,
+        1120
       ],
-      "id": "feed1aaa-3333-4789-0123-000000000032",
+      "id": "a4cce2c4-2607-4388-8603-b9d882cd4052",
       "name": "Send feedback buttons",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "HLThg0Qp0P8xrKvS",
-          "name": "Header Auth account 2"
+          "id": "9vV68hGVgnENb8CE",
+          "name": "Bearer"
         }
       }
     },
@@ -1036,17 +1023,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1696,
-        4432
+        -1344,
+        1536
       ],
-      "id": "1f8bfb9e-d0c6-4e02-a9b1-21d1c22617bd",
+      "id": "dc8f8964-d0f9-465a-86a2-3a90e95a8aff",
       "name": "Auto-close stale tickets1",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "Mj0XxJRiUtCJr4fb",
+          "id": "KIHwatXH83D2fvZF",
           "name": "Header Auth account"
         }
       }
@@ -1064,11 +1051,107 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -1952,
-        4432
+        -1568,
+        1536
       ],
-      "id": "050ea4d7-ab4c-4907-ae1b-435b3d1de953",
+      "id": "2c83ab73-33f9-4679-9563-c9591ee3b80f",
       "name": "Cada Hora"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Entrada y validación\n\nValida que el webhook traiga un mensaje inbound, distingue entre **interactive** (botones) y **texto**, y descarta otros tipos (audio, imagen, etc).",
+        "height": 340,
+        "width": 1110,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1620,
+        740
+      ],
+      "id": "5a1c0001-0000-0000-0000-000000000001",
+      "name": "Sticky · Entrada"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Manejo de botones (interactive)\n\nSwitch que dispatcha por `button_reply.id`:\n- **new_ticket** → cierra el anterior y abre uno nuevo\n- **continue_escalation** → mantiene el caso elevado\n- **feedback_resolved** → cierra ticket\n- **feedback_continue** → pide más detalle\n- **feedback_escalate** → eleva a humano (sale al bloque 5)",
+        "height": 1010,
+        "width": 660,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -540
+      ],
+      "id": "5a1c0002-0000-0000-0000-000000000002",
+      "name": "Sticky · Botones"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Procesamiento de texto e intent\n\nVerifica si hay ticket activo elevado (si sí, ofrece continuar o abrir nuevo). Si no, clasifica el intent del mensaje vía `/tickets/classify-intent` y enruta a: cierre, escalado o respuesta RAG.",
+        "height": 940,
+        "width": 1010,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        160
+      ],
+      "id": "5a1c0003-0000-0000-0000-000000000003",
+      "name": "Sticky · Texto"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Respuesta del RAG y feedback\n\nLlama a `/chat` (RAG), envía la respuesta al usuario, y solicita feedback con botones **solo si** `should_request_feedback === true` en la respuesta del backend. Tiene fallback si `/chat` falla.",
+        "height": 340,
+        "width": 820,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        1060
+      ],
+      "id": "5a1c0004-0000-0000-0000-000000000004",
+      "name": "Sticky · RAG"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Escalado a humano (consolidado)\n\nUn único nodo `Escalate ticket` para ambos disparadores:\n- botón **Hablar con humano** (feedback_escalate)\n- intent clasificado como escalado\n\nDispara email a soporte L2 + confirmación al cliente (con fallback de error).",
+        "height": 600,
+        "width": 620,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        380,
+        360
+      ],
+      "id": "5a1c0005-0000-0000-0000-000000000005",
+      "name": "Sticky · Escalado"
+    },
+    {
+      "parameters": {
+        "content": "## 6. Mantenimiento programado\n\nCron horario que cierra tickets con más de 60 min de inactividad.",
+        "height": 220,
+        "width": 600,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1620,
+        1480
+      ],
+      "id": "5a1c0006-0000-0000-0000-000000000006",
+      "name": "Sticky · Cron"
     }
   ],
   "pinData": {},
@@ -1123,7 +1206,7 @@
         ],
         [
           {
-            "node": "Escalate ticket (button)",
+            "node": "Escalate ticket",
             "type": "main",
             "index": 0
           }
@@ -1142,29 +1225,6 @@
         [
           {
             "node": "Send new-ticket error fallback",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Escalate ticket (button)": {
-      "main": [
-        [
-          {
-            "node": "Send escalation email1",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Send escalation confirmation1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send escalate error fallback1",
             "type": "main",
             "index": 0
           }
@@ -1244,8 +1304,7 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "Classify intent1": {
@@ -1306,7 +1365,7 @@
       "main": [
         [
           {
-            "node": "Escalate ticket1",
+            "node": "Escalate ticket",
             "type": "main",
             "index": 0
           }
@@ -1320,7 +1379,7 @@
         ]
       ]
     },
-    "Escalate ticket1": {
+    "Escalate ticket": {
       "main": [
         [
           {
@@ -1365,11 +1424,23 @@
       "main": [
         [
           {
-            "node": "Send feedback buttons",
+            "node": "¿Pedir feedback?",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "¿Pedir feedback?": {
+      "main": [
+        [
+          {
+            "node": "Send feedback buttons",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     },
     "Cada Hora": {
@@ -1389,11 +1460,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "fd33dd24-d3af-46fe-ab39-03430ac40610",
+  "versionId": "dc7b2f4f-3a99-4743-8931-a71c7ef76e96",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "7ca7d2058797d45944b926762da09766349a0e32c2c33e4ae3798658c91145fa"
+    "instanceId": "baa2ec924eb771739031723f41a516a9fc75c12f6a90b8620feedeaccea6d30d"
   },
-  "id": "tLRqvFi04HYwRy8T",
+  "id": "3wStTZp7jhi8UzdJ",
   "tags": []
 }

@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from collections.abc import AsyncIterator
 
@@ -9,7 +10,7 @@ from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client
 from app.modules.chat import history
 from app.modules.chat.model import ChatMessage
-from app.modules.rag.prompts import SYSTEM_PROMPT
+from app.modules.rag.prompts import SYSTEM_PROMPT, SYSTEM_PROMPT_JSON
 from app.modules.rag.retriever import build_user_message, retrieve
 from app.modules.tickets import service as tickets_service
 from app.modules.tickets.model import Ticket
@@ -26,9 +27,11 @@ ESCALATED_REPLY = (
 
 
 def _build_messages(
-    past: list[ChatMessage], current_user_message: str
+    past: list[ChatMessage],
+    current_user_message: str,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> list[dict[str, str]]:
-    messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
     for msg in past:
         messages.append({"role": msg.role, "content": msg.content})
     messages.append({"role": "user", "content": current_user_message})
@@ -51,11 +54,28 @@ async def _build_turn_context(
     ticket_id: str,
     question: str,
     top_k: int,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> tuple[list[tuple[Document, float]], list[dict[str, str]]]:
     results, user_message = await asyncio.to_thread(retrieve, question, top_k)
     past = await history.load_messages(db, ticket_id, limit=HISTORY_LIMIT)
-    messages = _build_messages(past, user_message)
+    messages = _build_messages(past, user_message, system_prompt=system_prompt)
     return results, messages
+
+
+def _parse_json_answer(raw: str) -> tuple[str, bool]:
+    """Parsea la respuesta JSON del LLM. Si falla, devuelve el texto crudo y feedback=False."""
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        logger.warning("chat: respuesta del LLM no es JSON válido: %r", raw[:200])
+        return raw, False
+
+    answer = data.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        logger.warning("chat: JSON sin campo 'answer' válido: %r", raw[:200])
+        return raw, False
+
+    return answer, bool(data.get("should_request_feedback", False))
 
 
 async def chat(
@@ -64,8 +84,8 @@ async def chat(
     question: str,
     channel: str | None = None,
     top_k: int = 3,
-) -> tuple[str, str, list[tuple[Document, float]]]:
-    """Devuelve (ticket_id, answer, results). El ticket_id es el abierto del cliente o uno nuevo.
+) -> tuple[str, str, bool, list[tuple[Document, float]]]:
+    """Devuelve (ticket_id, answer, should_request_feedback, results). El ticket_id es el abierto del cliente o uno nuevo.
 
     Si el ticket está elevado a L2, no se llama al LLM ni al RAG: se persiste el
     mensaje del usuario para que el agente humano lo vea y se devuelve una
@@ -77,25 +97,33 @@ async def chat(
             db, ticket.id, [("user", question), ("assistant", ESCALATED_REPLY)]
         )
         logger.info("chat short-circuited (escalated) ticket=%s", ticket.id)
-        return ticket.id, ESCALATED_REPLY, []
+        return ticket.id, ESCALATED_REPLY, False, []
 
-    results, messages = await _build_turn_context(db, ticket.id, question, top_k)
+    results, messages = await _build_turn_context(
+        db, ticket.id, question, top_k, system_prompt=SYSTEM_PROMPT_JSON
+    )
 
     completion = await get_async_openai_client().chat.completions.create(
         model=settings.OPENAI_CHAT_MODEL,
         messages=messages,
         temperature=0.2,
         max_tokens=800,
+        response_format={"type": "json_object"},
     )
-    answer = completion.choices[0].message.content or ""
+    raw = completion.choices[0].message.content or ""
+    answer, should_request_feedback = _parse_json_answer(raw)
 
     await history.append_messages(
         db, ticket.id, [("user", question), ("assistant", answer)]
     )
     logger.info(
-        "chat ticket=%s history=%d hits=%d", ticket.id, len(messages) - 2, len(results)
+        "chat ticket=%s history=%d hits=%d feedback=%s",
+        ticket.id,
+        len(messages) - 2,
+        len(results),
+        should_request_feedback,
     )
-    return ticket.id, answer, results
+    return ticket.id, answer, should_request_feedback, results
 
 
 async def chat_stream(
