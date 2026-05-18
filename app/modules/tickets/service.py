@@ -1,7 +1,8 @@
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func as sa_func
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chat import history as chat_history
@@ -15,6 +16,79 @@ STATUS_OPEN = "open"
 STATUS_ESCALATED = "escalated"
 STATUS_CLOSED = "closed"
 STATUS_ACTIVE = (STATUS_OPEN, STATUS_ESCALATED)
+
+
+_DATE_FIELDS = {
+    "created_at": Ticket.created_at,
+    "closed_at": Ticket.closed_at,
+    "escalated_at": Ticket.escalated_at,
+    "last_user_activity_at": Ticket.last_user_activity_at,
+}
+
+
+async def list_tickets(
+    db: AsyncSession,
+    *,
+    statuses: list[str] | None,
+    customer_id: str | None,
+    date_field: str,
+    since: datetime | None,
+    until: datetime | None,
+    q: str | None,
+    limit: int,
+    offset: int,
+    order: str,
+) -> tuple[list[Ticket], int]:
+    """Lista tickets con filtros para el dashboard.
+
+    `date_field` selecciona la columna sobre la cual aplicar `since`/`until` y el
+    orden, para que las pestañas "cerrados" / "elevados" ordenen por la fecha
+    relevante al estado y no por `created_at`.
+    """
+    column = _DATE_FIELDS[date_field]
+
+    filters = []
+    if statuses:
+        filters.append(Ticket.status.in_(statuses))
+    if customer_id:
+        filters.append(Ticket.customer_id == customer_id)
+    if since is not None:
+        filters.append(column >= since)
+    if until is not None:
+        filters.append(column <= until)
+    if q:
+        pattern = f"%{q}%"
+        filters.append(
+            or_(
+                Ticket.error_summary.ilike(pattern),
+                Ticket.resolution_summary.ilike(pattern),
+            )
+        )
+
+    base = select(Ticket).where(*filters)
+    ordering = column.desc() if order == "desc" else column.asc()
+    # Tie-breaker estable por id para paginación determinista cuando la fecha
+    # es null o se repite.
+    paged = base.order_by(ordering, Ticket.id.asc()).limit(limit).offset(offset)
+
+    items = list((await db.execute(paged)).scalars().all())
+
+    total = (
+        await db.execute(select(sa_func.count()).select_from(base.subquery()))
+    ).scalar_one()
+
+    return items, int(total)
+
+
+async def get_ticket_with_messages(
+    db: AsyncSession, ticket_id: str
+) -> tuple[Ticket, list[ChatMessage]] | None:
+    """Devuelve el ticket junto con todo su historial cronológico. None si no existe."""
+    ticket = await db.get(Ticket, ticket_id)
+    if ticket is None:
+        return None
+    messages = await _load_history(db, ticket_id)
+    return ticket, messages
 
 
 async def find_active_ticket_by_customer(

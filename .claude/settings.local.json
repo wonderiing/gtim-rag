@@ -8,7 +8,9 @@
       "Bash(.venv/Scripts/python.exe -c ' *)",
       "Bash(python *)",
       "Bash(python3 -c \"import sqlalchemy\")",
-      "Bash(/home/wndr/Projects/IMCO/gtim-rag/.venv/bin/python *)"
+      "Bash(/home/wndr/Projects/IMCO/gtim-rag/.venv/bin/python *)",
+      "Bash(python3 -c \"import sys; print\\(sys.path\\)\")",
+      "Bash(.venv/bin/python *)"
     ]
   }
 }
