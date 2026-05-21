@@ -1,16 +1,20 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import asyncio
-import logging
-from contextlib import asynccontextmanager
+import logging  
+from contextlib import asynccontextmanager  
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI  
+from fastapi.middleware.cors import CORSMiddleware  
 
-from app.core.database import init_db
-from app.modules.chat.router import router as chat_router
-from app.modules.health.router import router as health_router
-from app.modules.rag.retriever import warmup
-from app.modules.rag.router import documents_router, query_router
-from app.modules.tickets.router import router as tickets_router
+from app.core.database import init_db  
+from app.modules.chat.router import router as chat_router  
+from app.modules.health.router import router as health_router  
+from app.modules.rag.retriever import warmup  
+from app.modules.rag.router import documents_router, query_router  
+from app.modules.tickets.router import router as tickets_router  
 
 logging.basicConfig(
     level=logging.INFO,

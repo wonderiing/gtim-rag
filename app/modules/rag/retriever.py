@@ -8,6 +8,7 @@ from functools import lru_cache
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 from langchain_qdrant import QdrantVectorStore
+from langsmith import traceable
 
 from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client, get_openai_client
@@ -70,6 +71,7 @@ def build_user_message(question: str, results: list[tuple[Document, float]]) -> 
     return f"CONTEXTO recuperado de los manuales: (vacío — no hubo coincidencias)\n\nPREGUNTA: {question}"
 
 
+@traceable(run_type="retriever", name="retrieve")
 def retrieve(
     question: str, top_k: int = 3
 ) -> tuple[list[tuple[Document, float]], str]:
@@ -81,6 +83,7 @@ def retrieve(
     return results, build_user_message(question, results)
 
 
+@traceable(run_type="chain", name="answer_question")
 def answer_question(question: str, top_k: int = 3) -> tuple[str, list[tuple[Document, float]]]:
     """
     Recupera los top-K chunks más cercanos a la pregunta y los usa como
@@ -137,6 +140,7 @@ def answer_question(question: str, top_k: int = 3) -> tuple[str, list[tuple[Docu
     return answer, results
 
 
+@traceable(run_type="chain", name="astream_answer")
 async def astream_answer(question: str, top_k: int = 3) -> AsyncIterator[str]:
     """
     Versión streaming de answer_question. Hace el embedding y la búsqueda en

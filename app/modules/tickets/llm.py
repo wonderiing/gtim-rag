@@ -9,6 +9,8 @@ import logging
 import re
 import unicodedata
 
+from langsmith import traceable
+
 from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client
 from app.modules.chat.model import ChatMessage
@@ -91,6 +93,7 @@ def _format_transcript(history: list[ChatMessage]) -> str:
     return "\n".join(lines)
 
 
+@traceable(run_type="chain", name="extract_error_solution")
 async def extract_error_solution(history: list[ChatMessage]) -> tuple[str, str]:
 
     if not history:
@@ -149,6 +152,7 @@ async def _classify_json_intent(
     return flag, reason
 
 
+@traceable(run_type="chain", name="classify_resolution_intent")
 async def classify_resolution_intent(message: str) -> tuple[bool, str]:
     if _is_direct_resolution_confirmation(message):
         logger.debug("classify_resolution_intent: direct confirmation (skip LLM)")
@@ -159,6 +163,7 @@ async def classify_resolution_intent(message: str) -> tuple[bool, str]:
     return await _classify_json_intent(message, RESOLUTION_INTENT_SYSTEM, "resolved")
 
 
+@traceable(run_type="chain", name="classify_escalation_intent")
 async def classify_escalation_intent(message: str) -> tuple[bool, str]:
     if not _has_any_trigger(message, _ESCALATION_TRIGGER_RE):
         logger.debug("classify_escalation_intent: skip LLM (no trigger keywords)")
@@ -166,6 +171,7 @@ async def classify_escalation_intent(message: str) -> tuple[bool, str]:
     return await _classify_json_intent(message, ESCALATION_INTENT_SYSTEM, "escalate")
 
 
+@traceable(run_type="chain", name="classify_intent")
 async def classify_intent(message: str) -> tuple[tuple[bool, str], tuple[bool, str]]:
     """Clasifica resolución y elevación en paralelo. Devuelve ((resolved, reason), (escalate, reason)).
 
