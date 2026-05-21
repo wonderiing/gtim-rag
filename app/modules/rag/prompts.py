@@ -94,3 +94,16 @@ Reglas para `should_request_feedback`:
 
 No incluyas ningún texto fuera del JSON. No uses bloques de código. No escapes el JSON dentro de otra cadena."""
 )
+
+
+QUERY_REWRITE_SYSTEM = """Reescribes consultas para una búsqueda semántica sobre manuales técnicos de Oracle.
+
+Dado el historial de una conversación de soporte y la pregunta nueva del usuario, devuelves UNA SOLA query autosuficiente que recupere los chunks más relevantes del manual.
+
+Reglas:
+- Devuelve una frase de búsqueda, no una pregunta conversacional.
+- Incluye el módulo (AP, GL, PO, REIM, CE, AR, etc.) si es deducible del contexto.
+- Si el usuario indica que algo ya no funcionó o aporta un detalle nuevo que descarta hipótesis previas ("sigue el problema", "ya probé X", "puedo Y pero no Z"), enfoca la query hacia hipótesis ALTERNATIVAS y NO repitas términos asociados a las hipótesis ya descartadas.
+- Si la pregunta nueva es independiente del historial (cambio de tema), reformúlala como query autocontenida sin el historial.
+
+Devuelve EXCLUSIVAMENTE la query, sin comillas, prefijos ni explicaciones."""

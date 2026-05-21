@@ -12,13 +12,14 @@ from app.infra.openai_client import get_async_openai_client
 from app.modules.chat import history
 from app.modules.chat.model import ChatMessage
 from app.modules.rag.prompts import SYSTEM_PROMPT, SYSTEM_PROMPT_JSON
-from app.modules.rag.retriever import build_user_message, retrieve
+from app.modules.rag.retriever import retrieve, rewrite_query_with_history
 from app.modules.tickets import service as tickets_service
 from app.modules.tickets.model import Ticket
 
 logger = logging.getLogger(__name__)
 
 HISTORY_LIMIT = 20
+REWRITE_TRANSCRIPT_TURNS = 6
 
 ESCALATED_REPLY = (
     "Tu caso ya está asignado a un agente humano. En breve te contactará. "
@@ -39,6 +40,18 @@ def _build_messages(
     return messages
 
 
+def _format_rewrite_transcript(past: list[ChatMessage]) -> str:
+    """Genera el transcript que ve el query rewriter. Solo los últimos N
+    turnos, aplastando newlines internos para mantener el formato plano y
+    barato en tokens."""
+    recent = past[-REWRITE_TRANSCRIPT_TURNS:]
+    lines = [
+        f"{m.role.upper()}: {m.content.replace(chr(10), ' ').replace(chr(13), ' ')}"
+        for m in recent
+    ]
+    return "\n".join(lines)
+
+
 async def _ensure_open_ticket(
     db: AsyncSession,
     customer_id: str,
@@ -57,8 +70,14 @@ async def _build_turn_context(
     top_k: int,
     system_prompt: str = SYSTEM_PROMPT,
 ) -> tuple[list[tuple[Document, float]], list[dict[str, str]]]:
-    results, user_message = await asyncio.to_thread(retrieve, question, top_k)
     past = await history.load_messages(db, ticket_id, limit=HISTORY_LIMIT)
+    transcript = _format_rewrite_transcript(past)
+    search_query = await rewrite_query_with_history(transcript, question)
+    if search_query != question:
+        logger.info("query rewrite: %r → %r", question, search_query)
+    results, user_message = await asyncio.to_thread(
+        retrieve, question, top_k, search_query
+    )
     messages = _build_messages(past, user_message, system_prompt=system_prompt)
     return results, messages
 

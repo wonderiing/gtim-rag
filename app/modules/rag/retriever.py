@@ -13,7 +13,7 @@ from langsmith import traceable
 from app.core.config import settings
 from app.infra.openai_client import get_async_openai_client, get_openai_client
 from app.infra.qdrant import get_qdrant
-from app.modules.rag.prompts import SYSTEM_PROMPT
+from app.modules.rag.prompts import QUERY_REWRITE_SYSTEM, SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -73,14 +73,53 @@ def build_user_message(question: str, results: list[tuple[Document, float]]) -> 
 
 @traceable(run_type="retriever", name="retrieve")
 def retrieve(
-    question: str, top_k: int = 3
+    question: str,
+    top_k: int = 3,
+    search_query: str | None = None,
 ) -> tuple[list[tuple[Document, float]], str]:
-    """Embeddea la pregunta, busca en Qdrant y devuelve (results, user_message)."""
-    query_vector = get_embeddings().embed_query(question)
+    """Embeddea `search_query` (o `question` si es None), busca en Qdrant y
+    devuelve (results, user_message).
+
+    El `user_message` se construye SIEMPRE con la `question` original — el
+    `search_query` solo afecta qué chunks se recuperan. Sirve para que un
+    rewriter conversacional pueda enfocar la búsqueda sin alterar lo que
+    el LLM ve como pregunta del usuario.
+    """
+    query_vector = get_embeddings().embed_query(search_query or question)
     results = get_vector_store().similarity_search_with_score_by_vector(
         embedding=query_vector, k=top_k
     )
     return results, build_user_message(question, results)
+
+
+@traceable(run_type="chain", name="rewrite_query")
+async def rewrite_query_with_history(transcript: str, question: str) -> str:
+    """Reformula `question` como query autocontenida usando el historial.
+
+    Pensado para evitar que un follow-up ("sigue el problema") embeddee la
+    misma frase corta y recupere los mismos chunks que el turno anterior.
+    Si no hay historial o la llamada falla, devuelve la pregunta original.
+    """
+    if not transcript.strip():
+        return question
+    try:
+        completion = await get_async_openai_client().chat.completions.create(
+            model=settings.OPENAI_CHAT_MODEL,
+            messages=[
+                {"role": "system", "content": QUERY_REWRITE_SYSTEM},
+                {
+                    "role": "user",
+                    "content": f"Historial:\n{transcript}\n\nPregunta nueva: {question}",
+                },
+            ],
+            temperature=0.0,
+            max_tokens=150,
+        )
+        rewritten = (completion.choices[0].message.content or "").strip()
+        return rewritten or question
+    except Exception:
+        logger.exception("query rewrite failed; usando pregunta original")
+        return question
 
 
 @traceable(run_type="chain", name="answer_question")
