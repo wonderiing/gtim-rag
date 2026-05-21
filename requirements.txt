@@ -12,3 +12,5 @@ langchain-text-splitters
 langchain-openai
 langchain-qdrant
 python-multipart
+langsmith
+python-dotenv

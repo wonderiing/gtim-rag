@@ -4,6 +4,7 @@ import logging
 from collections.abc import AsyncIterator
 
 from langchain_core.documents import Document
+from langsmith import traceable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -78,6 +79,7 @@ def _parse_json_answer(raw: str) -> tuple[str, bool]:
     return answer, bool(data.get("should_request_feedback", False))
 
 
+@traceable(run_type="chain", name="chat")
 async def chat(
     db: AsyncSession,
     customer_id: str,
@@ -126,6 +128,7 @@ async def chat(
     return ticket.id, answer, should_request_feedback, results
 
 
+@traceable(run_type="chain", name="chat_stream")
 async def chat_stream(
     db: AsyncSession,
     customer_id: str,

@@ -18,11 +18,6 @@ async def get_db() -> AsyncSession:
 
 
 async def init_db() -> None:
-    """Crea las tablas registradas en `Base.metadata` si no existen.
-
-    Importa los modelos de cada módulo para que se registren en `Base.metadata`
-    antes de crear las tablas.
-    """
     from app.modules.chat.model import ChatMessage  # noqa: F401
     from app.modules.tickets.model import Ticket    # noqa: F401
 
