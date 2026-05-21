@@ -21,6 +21,22 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s | %(message)s",
 )
 
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+class _HealthcheckAccessFilter(logging.Filter):
+    """Oculta del access log las peticiones al endpoint /health.
+
+    Es golpeado cada 30s por el healthcheck de docker; conservar ese ruido en
+    prod entierra requests reales. /ping y el resto se siguen logueando."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        return '"GET /health ' not in msg and '"GET /health?' not in msg
+
+
+logging.getLogger("uvicorn.access").addFilter(_HealthcheckAccessFilter())
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
