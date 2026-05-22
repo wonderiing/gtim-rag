@@ -46,7 +46,7 @@
           "conditions": [
             {
               "id": "cond-is-interactive-1",
-              "leftValue": "={{ $json.messages && $json.messages[0] && $json.messages[0].type === 'interactive' }}",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages && $('WhatsApp Trigger').item.json.messages[0] && $('WhatsApp Trigger').item.json.messages[0].type === 'interactive' }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -82,7 +82,7 @@
                 "conditions": [
                   {
                     "id": "rule-new-ticket",
-                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].interactive.button_reply.id }}",
                     "rightValue": "new_ticket",
                     "operator": {
                       "type": "string",
@@ -106,7 +106,7 @@
                 "conditions": [
                   {
                     "id": "rule-continue-escalation",
-                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].interactive.button_reply.id }}",
                     "rightValue": "continue_escalation",
                     "operator": {
                       "type": "string",
@@ -130,7 +130,7 @@
                 "conditions": [
                   {
                     "id": "rule-feedback-resolved",
-                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].interactive.button_reply.id }}",
                     "rightValue": "feedback_resolved",
                     "operator": {
                       "type": "string",
@@ -154,7 +154,7 @@
                 "conditions": [
                   {
                     "id": "rule-feedback-continue",
-                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].interactive.button_reply.id }}",
                     "rightValue": "feedback_continue",
                     "operator": {
                       "type": "string",
@@ -178,7 +178,7 @@
                 "conditions": [
                   {
                     "id": "rule-feedback-escalate",
-                    "leftValue": "={{ $json.messages[0].interactive.button_reply.id }}",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].interactive.button_reply.id }}",
                     "rightValue": "feedback_escalate",
                     "operator": {
                       "type": "string",
@@ -350,7 +350,7 @@
           "conditions": [
             {
               "id": "cond-is-text-1",
-              "leftValue": "={{ $json.messages && $json.messages[0] && $json.messages[0].type === 'text' }}",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages && $('WhatsApp Trigger').item.json.messages[0] && $('WhatsApp Trigger').item.json.messages[0].type === 'text' }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -566,6 +566,47 @@
           "name": "RAG-N8N"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1100104706525392/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"status\": \"read\",\n  \"message_id\": \"{{ $('WhatsApp Trigger').item.json.messages[0].id }}\",\n  \"typing_indicator\": {\n    \"type\": \"text\"\n  }\n}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -16,
+        6720
+      ],
+      "id": "d7f28b8a-f88c-4e64-a68a-4cb7ea0f9f25",
+      "name": "Mark read + typing",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9vV68hGVgnENb8CE",
+          "name": "Bearer"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -1306,6 +1347,17 @@
       ]
     },
     "¿Hay mensaje inbound?": {
+      "main": [
+        [
+          {
+            "node": "Mark read + typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark read + typing": {
       "main": [
         [
           {
