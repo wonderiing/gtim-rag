@@ -1,0 +1,23 @@
+termino,definicion
+AP,Accounts Payable (Cuentas por Pagar)
+AR,Accounts Receivable / Receivables (Cuentas por Cobrar)
+PO,Purchasing (Compras)
+GL,General Ledger (Libro Mayor / Contabilidad)
+CE,Cash Management (Tesoreria / Bancos)
+TAX,Impuestos
+OFC,Oracle Fusion Cloud
+GTIM,Grupo TI Mexico
+CSM,Customer Success Manager (contacto administrativo de Oracle)
+DG,Dollar / Dollar General
+PROD,Ambiente productivo o de produccion (instancia productiva). Tambien referido como PRD
+PRD,Ambiente productivo o de produccion (instancia productiva). Tambien referido como PROD
+DEV,Ambiente o instancia de desarrollo (incluye DEV1 y DEV2)
+DEV1,Ambiente o instancia de desarrollo
+DEV2,Ambiente o instancia de desarrollo
+TEST,Ambiente de pruebas
+REIM,Retail Invoice Matching (modulo de facturas de retail / merchandising). GTIM no brinda soporte para este modulo
+SR,Service Request (solicitud de servicio que se levanta ante Oracle, generalmente via ticket)
+SLA,Service Level Agreement (Acuerdo de Nivel de Servicio). Para Dollar General es de 5 dias
+HappyFox,Plataforma de gestion de tickets de Dollar General (https://dollargeneralconecta.happyfox.com/)
+EPM,Enterprise Performance Management (modulo de Oracle)
+OCI,Oracle Cloud Infrastructure
