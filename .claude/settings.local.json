@@ -10,7 +10,8 @@
       "Bash(python3 -c \"import sqlalchemy\")",
       "Bash(/home/wndr/Projects/IMCO/gtim-rag/.venv/bin/python *)",
       "Bash(python3 -c \"import sys; print\\(sys.path\\)\")",
-      "Bash(.venv/bin/python *)"
+      "Bash(.venv/bin/python *)",
+      "PowerShell($w = Get-Command winget -ErrorAction SilentlyContinue; if \\($w\\) { \"winget available: $\\($w.Source\\)\" } else { \"winget NOT found - use the aka.ms installer link instead\" })"
     ]
   }
 }

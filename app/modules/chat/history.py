@@ -60,17 +60,46 @@ async def load_messages(
     return list(reversed(rows))
 
 
+async def load_shown_chunk_ids(db: AsyncSession, ticket_id: str) -> set[str]:
+    """Fingerprints de los chunks ya mostrados al cliente en este ticket.
+
+    Se leen del `meta` de los mensajes del asistente (clave `chunk_ids`). Sirve
+    para que el retriever excluya en follow-ups los chunks que el usuario ya
+    leyó y evitar respuestas redundantes."""
+    query = (
+        select(ChatMessage.meta)
+        .where(ChatMessage.ticket_id == ticket_id)
+        .where(ChatMessage.role == "assistant")
+        .where(ChatMessage.meta.isnot(None))
+    )
+    rows = (await db.execute(query)).scalars().all()
+    shown: set[str] = set()
+    for meta in rows:
+        ids = meta.get("chunk_ids") if isinstance(meta, dict) else None
+        if isinstance(ids, list):
+            shown.update(str(cid) for cid in ids)
+    return shown
+
+
 async def append_messages(
     db: AsyncSession,
     ticket_id: str,
     messages: Sequence[tuple[str, str]],
+    metas: Sequence[dict | None] | None = None,
 ) -> None:
-    """Persiste pares (role, content) asociados al ticket. Bumpea last_user_activity_at si hay mensaje de usuario."""
+    """Persiste pares (role, content) asociados al ticket. Bumpea last_user_activity_at si hay mensaje de usuario.
+
+    `metas`, si se pasa, debe estar alineado posicionalmente con `messages` y
+    cada entrada (dict o None) se guarda en la columna `meta` del mensaje
+    correspondiente — usado para registrar los `chunk_ids` de cada respuesta."""
     if not messages:
         return
+    if metas is not None and len(metas) != len(messages):
+        raise ValueError("metas debe estar alineado con messages")
+    meta_seq = metas if metas is not None else [None] * len(messages)
     db.add_all(
-        ChatMessage(ticket_id=ticket_id, role=role, content=content)
-        for role, content in messages
+        ChatMessage(ticket_id=ticket_id, role=role, content=content, meta=meta)
+        for (role, content), meta in zip(messages, meta_seq)
     )
     if any(role == "user" for role, _ in messages):
         await db.execute(

@@ -12,7 +12,11 @@ from app.infra.openai_client import get_async_openai_client
 from app.modules.chat import history
 from app.modules.chat.model import ChatMessage
 from app.modules.rag.prompts import SYSTEM_PROMPT, SYSTEM_PROMPT_JSON
-from app.modules.rag.retriever import retrieve, rewrite_query_with_history
+from app.modules.rag.retriever import (
+    chunk_fingerprint,
+    retrieve,
+    rewrite_query_with_history,
+)
 from app.modules.tickets import service as tickets_service
 from app.modules.tickets.model import Ticket
 
@@ -75,11 +79,20 @@ async def _build_turn_context(
     search_query = await rewrite_query_with_history(transcript, question)
     if search_query != question:
         logger.info("query rewrite: %r → %r", question, search_query)
+    exclude_ids = await history.load_shown_chunk_ids(db, ticket_id)
     results, user_message = await asyncio.to_thread(
-        retrieve, question, top_k, search_query
+        retrieve, question, top_k, search_query, exclude_ids
     )
     messages = _build_messages(past, user_message, system_prompt=system_prompt)
     return results, messages
+
+
+def _assistant_meta(results: list[tuple[Document, float]]) -> dict | None:
+    """Meta para el mensaje del asistente: fingerprints de los chunks usados,
+    para que turnos siguientes del caso los excluyan del retrieval."""
+    if not results:
+        return None
+    return {"chunk_ids": [chunk_fingerprint(doc) for doc, _ in results]}
 
 
 def _parse_json_answer(raw: str) -> tuple[str, bool]:
@@ -135,7 +148,10 @@ async def chat(
     answer, should_request_feedback = _parse_json_answer(raw)
 
     await history.append_messages(
-        db, ticket.id, [("user", question), ("assistant", answer)]
+        db,
+        ticket.id,
+        [("user", question), ("assistant", answer)],
+        metas=[None, _assistant_meta(results)],
     )
     logger.info(
         "chat ticket=%s history=%d hits=%d feedback=%s",
@@ -169,7 +185,7 @@ async def chat_stream(
         yield ESCALATED_REPLY
         return
 
-    _results, messages = await _build_turn_context(db, ticket.id, question, top_k)
+    results, messages = await _build_turn_context(db, ticket.id, question, top_k)
 
     stream = await get_async_openai_client().chat.completions.create(
         model=settings.OPENAI_CHAT_MODEL,
@@ -191,5 +207,8 @@ async def chat_stream(
 
     answer = "".join(chunks)
     await history.append_messages(
-        db, ticket.id, [("user", question), ("assistant", answer)]
+        db,
+        ticket.id,
+        [("user", question), ("assistant", answer)],
+        metas=[None, _assistant_meta(results)],
     )

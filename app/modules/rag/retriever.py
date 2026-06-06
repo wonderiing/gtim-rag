@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import logging
 import re
 import time
@@ -35,6 +36,19 @@ def get_vector_store() -> QdrantVectorStore:
     )
 
 
+def chunk_fingerprint(doc: Document) -> str:
+    """Identidad estable de un chunk a través de turnos y re-indexaciones.
+
+    No usamos el point id de Qdrant porque cambia al re-indexar. Un hash del
+    contenido (más el manual de origen para desambiguar chunks idénticos en
+    documentos distintos) es estable: el mismo texto siempre da el mismo id,
+    que es justo lo que necesitamos para detectar "este chunk ya se mostró".
+    """
+    manual = str(doc.metadata.get("source_manual", ""))
+    raw = f"{manual}\x00{doc.page_content}".encode()
+    return hashlib.sha1(raw).hexdigest()  # noqa: S324 - no es uso criptográfico
+
+
 _DOC_TAG_RE = re.compile(r"<(/?)doc\b", re.IGNORECASE)
 
 
@@ -63,11 +77,30 @@ def _format_context(docs_with_scores: list[tuple[Document, float]]) -> str:
     return "\n\n".join(blocks)
 
 
-def build_user_message(question: str, results: list[tuple[Document, float]]) -> str:
-    """Compone el mensaje de usuario con el contexto recuperado anexado."""
+def build_user_message(
+    question: str,
+    results: list[tuple[Document, float]],
+    all_seen: bool = False,
+) -> str:
+    """Compone el mensaje de usuario con el contexto recuperado anexado.
+
+    `all_seen=True` indica que SÍ hubo chunks candidatos pero todos ya se
+    mostraron en turnos previos de este caso y fueron excluidos. En ese caso
+    no anexamos contexto y le decimos explícitamente al modelo que pivotee a
+    su conocimiento general en vez de re-transcribir lo ya dicho.
+    """
     if results:
         context = _format_context(results)
         return f"CONTEXTO recuperado de los manuales:\n{context}\n\nPREGUNTA: {question}"
+    if all_seen:
+        return (
+            "CONTEXTO recuperado de los manuales: (sin material nuevo — todo lo "
+            "relevante del manual ya se mostró en turnos previos de este caso y el "
+            "usuario sigue con el problema. NO repitas lo ya dicho ni cites fuente; "
+            "propón hipótesis ALTERNATIVAS desde tu conocimiento general de Oracle "
+            "o haz UNA pregunta diagnóstica.)\n\n"
+            f"PREGUNTA: {question}"
+        )
     return f"CONTEXTO recuperado de los manuales: (vacío — no hubo coincidencias)\n\nPREGUNTA: {question}"
 
 
@@ -76,6 +109,7 @@ def retrieve(
     question: str,
     top_k: int = 3,
     search_query: str | None = None,
+    exclude_ids: set[str] | None = None,
 ) -> tuple[list[tuple[Document, float]], str]:
     """Embeddea `search_query` (o `question` si es None), busca en Qdrant y
     devuelve (results, user_message).
@@ -84,12 +118,30 @@ def retrieve(
     `search_query` solo afecta qué chunks se recuperan. Sirve para que un
     rewriter conversacional pueda enfocar la búsqueda sin alterar lo que
     el LLM ve como pregunta del usuario.
+
+    `exclude_ids` son fingerprints de chunks ya mostrados en turnos previos del
+    caso. Se sobre-pide (top_k + |exclude_ids|) y se filtran para que un
+    follow-up nunca reciba un chunk byte-idéntico al que el usuario ya leyó. Si
+    todos los candidatos quedan excluidos, `results` va vacío y el user_message
+    señala que se agotó el material del manual (`all_seen`).
     """
+    exclude_ids = exclude_ids or set()
     query_vector = get_embeddings().embed_query(search_query or question)
-    results = get_vector_store().similarity_search_with_score_by_vector(
-        embedding=query_vector, k=top_k
+    candidates = get_vector_store().similarity_search_with_score_by_vector(
+        embedding=query_vector, k=top_k + len(exclude_ids)
     )
-    return results, build_user_message(question, results)
+    fresh = [
+        (doc, score)
+        for doc, score in candidates
+        if chunk_fingerprint(doc) not in exclude_ids
+    ][:top_k]
+    all_seen = bool(candidates) and not fresh
+    if all_seen:
+        logger.info(
+            "retrieve: %d candidatos, todos ya mostrados — pivot a conocimiento general",
+            len(candidates),
+        )
+    return fresh, build_user_message(question, fresh, all_seen=all_seen)
 
 
 @traceable(run_type="chain", name="rewrite_query")
